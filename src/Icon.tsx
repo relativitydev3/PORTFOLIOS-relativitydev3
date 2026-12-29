@@ -14,9 +14,6 @@ const icons = {
   github:
     'M9 21v-2.3C5 20 5 17 3.5 16.5M15 22v-3.3a3 3 0 0 0-.9-2.4c3-.4 6.4-1.5 6.4-6.8a5 5 0 0 0-1.4-3.6c.3-.9.3-2.3-.1-3.4-1.3 0-2.9.9-3.8 1.5a13 13 0 0 0-6.4 0C7.9 3.4 6.3 2.5 5 2.5c-.4 1.1-.4 2.5-.1 3.4a5 5 0 0 0-1.4 3.6c0 5.3 3.4 6.4 6.4 6.8a3 3 0 0 0-.9 2.4V22',
   reset: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
-  plus: 'M5 12h14M12 5v14',
-  minus: 'M5 12h14',
-  cloche: 'M2 18h20M4 15a8 8 0 0 1 16 0ZM12 7V4M10 4h4',
 }
 export function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: number }) {
   return (

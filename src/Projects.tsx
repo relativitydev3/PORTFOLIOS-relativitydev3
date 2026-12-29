@@ -1,102 +1,7 @@
-import { useState, type Dispatch } from 'react'
+import { useState } from 'react'
 import { portfolio as info } from './data/portfolio'
 import { Icon, Mark } from './Icon'
-import type { Order, changeOrder } from './state'
 import s from './Projects.module.css'
-type Props = { order: Order; send: Dispatch<Parameters<typeof changeOrder>[1]> }
-function Burger() {
-  return (
-    <svg width="56" height="54" aria-hidden="true" viewBox="0 0 60 60">
-      <path fill="#df8038" d="M4 40H56Q55 52 46 52H14Q5 52 4 40" />
-      <rect x="3" y="31" width="54" height="12" rx="6" fill="#843c27" />
-      <path fill="#ffcc51" d="M4 30H55L34 40L25 34H6Z" />
-      <path
-        stroke="#9fcb6e"
-        strokeWidth="6"
-        strokeLinecap="round"
-        fill="none"
-        d="M5 29Q10 24 17 29T30 29T43 29T55 29"
-      />
-      <path fill="#ffaf58" d="M4 24Q5 6 30 6T56 24Z" />
-      <path
-        stroke="#ffe5ab"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        d="M18 17l2-1m11-5 2 1m9 4 1 1m-14 2 1 1"
-      />
-    </svg>
-  )
-}
-function Menova({ order: o, send }: Props) {
-  const { menova: m } = info,
-    draft = o.status === 'draft',
-    cooking = o.status === 'cooking'
-  return (
-    <div className={s.board} id="pedido">
-      <div className={s.bar}>
-        <strong>menova</strong>
-        <span>Demo local</span>
-        <button onClick={() => send('reset')}>
-          <Icon name="reset" size={16} />
-          Reiniciar
-        </button>
-      </div>
-      <div className={s.columns}>
-        <div>
-          <h3>{m.table}</h3>
-          <div className={s.dish}>
-            <Burger />
-            <div>
-              {m.product}
-              <small>{m.price}</small>
-            </div>
-            <div className={s.counter}>
-              <button
-                aria-label="Quitar producto"
-                disabled={!draft || !o.quantity}
-                onClick={() => send('remove')}
-              >
-                <Icon name="minus" size={16} />
-              </button>
-              <output>{o.quantity}</output>
-              <button
-                aria-label="Agregar producto"
-                disabled={!draft || o.quantity === 9}
-                onClick={() => send('add')}
-              >
-                <Icon name="plus" size={16} />
-              </button>
-            </div>
-          </div>
-          <button className={s.send} disabled={!draft || !o.quantity} onClick={() => send('send')}>
-            {draft ? 'Enviar pedido' : cooking ? 'En preparación' : 'Pedido enviado'}
-          </button>
-        </div>
-        <div aria-live="polite">
-          <h3>Cocina</h3>
-          {draft ? (
-            <div className={s.empty}>
-              <Icon name="cloche" size={42} />
-              Esperando pedidos
-            </div>
-          ) : (
-            <>
-              <div className={s.ticket}>
-                <small>
-                  {m.table} · {cooking ? 'En preparación' : 'Nuevo pedido'}
-                </small>
-                {o.quantity} × {m.product}
-              </div>
-              <button className={s.send} disabled={cooking} onClick={() => send('prepare')}>
-                {cooking ? 'En preparación ✓' : 'En preparación'}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
 function Tools({ tools }: { tools: string[] }) {
   return (
     <ul className={s.tools}>
@@ -209,98 +114,157 @@ function Simulation() {
     </div>
   )
 }
-export default function Projects(props: Props) {
-  const { menova, voice, market, experience, areas, email, whatsapp, cv } = info
+function Artwork({ pulse }: { pulse: boolean }) {
+  return (
+    <div className={s.art} data-art="">
+      <svg
+        preserveAspectRatio="none"
+        viewBox="0 0 520 230"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+      >
+        {Array.from({ length: 26 }, (_, i) => (
+          <path
+            key={i}
+            opacity={0.18 + i * 0.024}
+            strokeWidth={1.25}
+            d={
+              pulse
+                ? `M-5 ${86 + i * 2.5} Q80 128 120 111 T175 110 L200 ${72 + i * 2} L229 ${169 + i}
+ L260 ${20 + i * 1.7} L291 ${153 + i * 1.7} L321 ${91 + i * 0.9} Q350 143 400 110 T540 ${109 + i * 2}`
+                : `M-10 ${245 - i * 6} C140 ${265 - i * 10} 153 ${-160 + i * 10} 324 ${111 + i * 5} S470 ${50 - i * 7} 560 ${25 + i * 6}`
+            }
+          />
+        ))}
+      </svg>
+    </div>
+  )
+}
+function Experience() {
+  const { experience, voice } = info
+  return (
+    <section id="experiencia" tabIndex={-1}>
+      <h2>Experiencia</h2>
+      <div className={s.timeline}>
+        <i data-axis="" />
+        {experience.map((job, i) => (
+          <article className={s.job} key={job.company}>
+            <aside>
+              {job.period}
+              {!i && voice.showVolume && (
+                <>
+                  <strong>{voice.volume}</strong>
+                  <small>{voice.source}</small>
+                </>
+              )}
+            </aside>
+            <div>
+              <div data-job="">
+                <h3>{job.company}</h3>
+                <b>{job.role}</b>
+              </div>
+              <div data-body="">
+                {job.text.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+                {!i && (
+                  <details>
+                    <summary>Ver cómo se registra una llamada</summary>
+                    <Transcript />
+                  </details>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Freelance() {
+  const { market } = info
+  return (
+    <section id="proyectos" tabIndex={-1}>
+      <h2>Proyectos freelance</h2>
+      <div className={s.pair}>
+        {info.freelance.map((c, i) => (
+          <article key={c.title}>
+            <Artwork pulse={!i} />
+            <span className={s.caption}>
+              {c.sector} · {c.year}
+            </span>
+            <h3>{c.title}</h3>
+            <p>{c.text}</p>
+            <Tools tools={c.tools} />
+            <small>{new URL(c.url).hostname}</small>
+            <a href={c.url} target="_blank" rel="noopener noreferrer">
+              Visitar {c.title} <Icon name="out" size={17} />
+            </a>
+            {c.code && (
+              <a href={c.code} target="_blank" rel="noopener noreferrer">
+                Ver código de {c.title} en GitHub <Icon name="github" size={17} />
+              </a>
+            )}
+          </article>
+        ))}
+      </div>
+      <article className={s.market}>
+        <span className={s.caption}>{market.role}</span>
+        <h3>{market.title}</h3>
+        <p>{market.text}</p>
+        <Tools tools={market.tools} />
+        <details>
+          <summary>Explorar simulación</summary>
+          <Simulation />
+        </details>
+      </article>
+    </section>
+  )
+}
+
+function Contact() {
+  const { email, whatsapp, cv } = info
   const links = [
-    ['GitHub', info.github],
     ['LinkedIn', info.linkedin],
+    ['GitHub', info.github],
     ['Correo', email && 'mailto:' + email],
     ['WhatsApp', whatsapp],
     ['Hoja de vida', cv],
   ]
+
+  return (
+    <footer id="contacto" tabIndex={-1}>
+      <h2>
+        ¿Hablamos de tu proyecto o de una <em>oportunidad laboral?</em>
+      </h2>
+      <div>
+        {links
+          .filter(([, href]) => href)
+          .map(([name, href]) => (
+            <a href={href} key={name} target="_blank" rel="noopener noreferrer">
+              {name} <Icon name="out" />
+            </a>
+          ))}
+      </div>
+      <div className={s.foot}>
+        <Mark />
+        {info.fullName}
+        <a href="#inicio" aria-label="Volver al inicio">
+          <Icon name="up" />
+        </a>
+      </div>
+    </footer>
+  )
+}
+
+export default function Projects() {
   return (
     <div className={s.content}>
-      <section className={s.first} id="proyectos" tabIndex={-1} aria-label="Proyectos">
-        <div className={s.intro}>
-          <div>
-            <span className={s.caption}>01 / 03 · {menova.role}</span>
-            <h2>{menova.title}</h2>
-          </div>
-          <div>
-            <p>{menova.text}</p>
-            <a href={menova.url} target="_blank" rel="noreferrer">
-              Visitar Menova <Icon name="out" size={16} />
-            </a>
-          </div>
-        </div>
-        <Menova {...props} />
-        <Tools tools={menova.tools} />
-      </section>
-      {[voice, market].map((c, i) => (
-        <section className={s.chapter} id={i ? 'mercados' : 'voz'} key={c.title}>
-          <div className={s.divider}>
-            <Mark />
-          </div>
-          <div>
-            <span className={s.caption}>
-              0{i + 2} / 03 · {c.role}
-            </span>
-            <h2>{c.title}</h2>
-            <p>{c.text}</p>
-            {!i && voice.showVolume && (
-              <p className={s.data}>
-                {voice.volume}
-                <small>{voice.source}</small>
-              </p>
-            )}
-            <Tools tools={c.tools} />
-          </div>
-          {i ? <Simulation /> : <Transcript />}
-        </section>
-      ))}
-      <section id="experiencia" className={s.experience} tabIndex={-1}>
-        <h2>Experiencia</h2>
-        <div id="trayectoria">
-          {experience.map((job) => (
-            <article key={job.company}>
-              <div>
-                <h3>{job.company}</h3>
-                <small>{job.period}</small>
-              </div>
-              <p>{job.text}</p>
-            </article>
-          ))}
-        </div>
-        <h3>Áreas de trabajo</h3>
-        {areas.map(([title, label, id]) => (
-          <a href={'#' + id} key={title}>
-            <strong>{title}</strong>
-            <span>{label}</span>
-            <Icon name="out" />
-          </a>
-        ))}
-      </section>
-      <footer id="contacto" tabIndex={-1}>
-        <h2>
-          ¿Qué proceso te gustaría <em>automatizar?</em>
-        </h2>
-        <div>
-          {links
-            .filter(([, href]) => href)
-            .map(([name, href]) => (
-              <a href={href} key={name} target="_blank" rel="noreferrer">
-                {name} <Icon name="out" />
-              </a>
-            ))}
-        </div>
-        <div className={s.foot}>
-          <Mark />
-          {info.fullName}
-          <a href="#inicio" aria-label="Volver al inicio">
-            <Icon name="up" />
-          </a>
-        </div>
-      </footer>
+      <Experience />
+      <Freelance />
+      <Contact />
     </div>
   )
 }

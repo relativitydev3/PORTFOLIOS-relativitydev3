@@ -1,6 +1,6 @@
 # Dirección de arte y reconstrucción
 
-![Entrada en escritorio](capturas/01-inicio.png)
+![Entrada en escritorio](recorrido/1440-inicio.png)
 
 El personaje de gafas es una interpretación original de un ingeniero adulto. La identidad viene del pelo oscuro, la montura, las dos líneas del emblema y la costura azul. No se usaron fotos personales, modelos de terceros ni servicios de generación. El encuadre y los materiales son editables.
 
@@ -9,8 +9,8 @@ El personaje de gafas es una interpretación original de un ingeniero adulto. La
 * [build_avatar.py](../tools/blender/build_avatar.py) crea la cara por secciones transversales y relieves, los mechones mediante curvas barridas y el volumen de las prendas y las extremidades. Trabaja en milímetros y convierte a metros en Blender. Las mallas llevan colores por vértice y materiales PBR, sin mapas de imagen externos.
 * [johan.blend](../art/johan.blend) contiene el personaje, su armature y las acciones. En el editor de acciones selecciona `DePie` para revisar el cuerpo sin mobiliario. La pose base del rig y del GLB es la sentada. Para cambiar proporciones de forma reproducible edita los perfiles y las coordenadas de huesos en el script. Para conservar ajustes hechos a mano exporta desde tu copia del .blend.
 * [Studio.tsx](../src/scene/Studio.tsx) modela por separado mesa, silla, monitor, teclado, taza, ratón y planta. La mesa termina a 0,749 m, las teclas llegan a 0,7825 m y el monitor mide 0,685 × 0,3425 m. La pantalla es un plano UV independiente. Los elementos están en el espacio común del mundo de Three.js. Las sombras de contacto se aproximan con texturas radiales y sombreado de vértices.
-* [materials.ts](../src/scene/materials.ts) dibuja el paisaje urbano procedimental, las sombras y el mapa del monitor. El mapa de 1024 × 512 se reconstruye a partir de cajas, nodos de texto e iconos del panel real al cambiar el pedido o el tamaño. Es una representación de los elementos gráficos actuales. Si agregas imágenes u otros controles, amplía también `drawScreen`.
-* [Scene.tsx](../src/scene/Scene.tsx) contiene las dos curvas de cámara, el ajuste al rectángulo del pedido y la proyección de sus cuatro esquinas. El fotograma estático sale del mismo canvas, sin textos ni controles superpuestos.
+* [materials.ts](../src/scene/materials.ts) dibuja el paisaje urbano y las sombras. [monitor.ts](../src/scene/monitor.ts) pinta la textura de la pantalla con los textos y las posiciones del stack. En móvil genera una lista breve y deja el detalle en la página.
+* [Scene.tsx](../src/scene/Scene.tsx) contiene las curvas de cámara y de mirada. La cámara pasa por encima del hombro y ajusta el campo de visión a las dimensiones del monitor. Cuando queda de frente, el HTML del stack ocupa ese mismo espacio y permite abrir el diálogo de herramientas.
 
 ## Sustituir el personaje
 

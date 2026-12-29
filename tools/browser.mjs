@@ -1,235 +1,251 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-
 const base = process.env.BASE_URL ?? 'http://localhost:5173/'
-const dir = process.env.CAPTURES ?? 'docs/capturas'
+const dir = process.env.CAPTURES ?? 'docs/recorrido'
 await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const errors = []
-const desktop = { width: 1440, height: 900 }
-const mobile = { width: 390, height: 844 }
-const only = process.argv[2]
-const selected = (name) => !only || only === name
-async function visit(viewport, scenario = 'normal') {
-  const page = await browser.newPage({
-    viewport,
-    hasTouch: viewport.width <= 768,
-    reducedMotion: scenario === 'reduced' ? 'reduce' : 'no-preference',
-  })
-  page.setDefaultTimeout(12000)
+const ids = ['inicio', 'stack', 'experiencia', 'proyectos', 'contacto']
+function watch(page) {
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (msg) => {
-    if (msg.type() !== 'error') return
-    if (['failure', 'svg'].includes(scenario) && /Failed to load resource/i.test(msg.text())) return
-    errors.push(msg.text().slice(0, 200))
-  })
-  if (['webgl', 'svg'].includes(scenario))
-    await page.addInitScript(() => {
-      const get = HTMLCanvasElement.prototype.getContext
-      HTMLCanvasElement.prototype.getContext = function (id, ...args) {
-        return id === 'webgl2' ? null : get.call(this, id, ...args)
-      }
-    })
-  if (scenario === 'svg') await page.route('**/studio.webp', (r) => r.abort())
-  if (scenario === 'failure') await page.route('**/johan.glb', (r) => r.abort())
-  if (['slow', 'skip', 'jump'].includes(scenario)) await page.route('**/johan.glb', () => {})
-  await page.goto(base, { waitUntil: 'domcontentloaded' })
-  await page.locator('h1').waitFor()
-  assert.equal(await page.locator('h1').count(), 1)
-  console.log('Entrada', viewport.width, scenario)
-  return page
-}
-async function capture(p, label) {
-  await p.waitForTimeout(420)
-  assert(
-    await p.evaluate(() => document.documentElement.scrollWidth === innerWidth),
-    'Ancho en ' + label,
-  )
-  await p.screenshot({ path: dir + '/' + label + '.png' })
-}
-async function at(p, fraction) {
-  await p.evaluate((n) => window.scrollTo(0, Math.round(innerHeight * 1.8 * n)), fraction)
-  await p.waitForTimeout(300)
-}
-async function project(p) {
-  await p.waitForFunction(() => {
-    const el = document.getElementById('proyectos')
-    return (
-      Math.abs(el.getBoundingClientRect().top) < 3 &&
-      !el.inert &&
-      parseFloat(getComputedStyle(el).opacity) > 0.99
-    )
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
   })
 }
-async function menu(p, id) {
-  const button = p.getByRole('button', { name: 'Abrir menú' })
-  if (await button.isVisible()) await button.click()
-  await p.locator('nav a[href="#' + id + '"]').click()
-  if (id === 'proyectos') await project(p)
-  else
-    await p.waitForFunction(
-      (id) => document.getElementById(id).getBoundingClientRect().top < innerHeight * 0.6,
-      id,
-    )
-}
-const button = (p, name) => p.getByRole('button', { name, exact: true })
-async function order(p) {
-  assert(await button(p, 'Enviar pedido').isDisabled())
-  await button(p, 'Agregar producto').click()
-  await button(p, 'Enviar pedido').click()
-  await p.getByText(/1 × Hamburguesa clásica/).waitFor()
-  await button(p, 'En preparación').click()
-  await p.getByText('En preparación ✓', { exact: true }).waitFor()
-}
-async function reset(p) {
-  await button(p, 'Reiniciar').click()
-  assert(await button(p, 'Enviar pedido').isDisabled())
-}
-async function skip(p) {
-  await p.getByRole('link', { name: 'Ver proyectos', exact: true }).click()
-  await project(p)
-}
-async function ready(p) {
-  await button(p, 'Pausar movimiento').waitFor()
-  await p.waitForFunction(() => document.querySelectorAll('canvas').length === 1)
-  await p.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const t = performance.now()
-        let n = 0
-        const tick = () =>
-          ++n >= 32 && performance.now() - t > 1450 ? resolve() : requestAnimationFrame(tick)
-        tick()
-      }),
-  )
+
+// Grabar en una página aparte evita que las capturas y las pruebas de foco
+// alteren el tamaño o la posición del recorrido.
+async function recordTour() {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    recordVideo: { dir: '.qa', size: { width: 1152, height: 720 } },
+  })
+  watch(page)
+  await page.goto(base)
+  await page.getByLabel('Pausar movimiento').waitFor()
+  await page.waitForTimeout(2400)
+  for (const [dy, wait] of [
+    [430, 1200],
+    [420, 1800],
+    [380, 1350],
+    [360, 1450],
+    [360, 1400],
+    [460, 900],
+    [470, 2200],
+    [480, 1200],
+    [460, 2400],
+    [700, 1600],
+    [500, 2300],
+    [-1800, 850],
+    [-1700, 850],
+    [-2600, 2000],
+  ]) {
+    await page.mouse.wheel(0, dy)
+    await page.waitForTimeout(wait)
+  }
+  await page.close()
+  await page.video().saveAs(dir + '/scroll.webm')
 }
 try {
-  if (selected('desktop')) {
-    const p = await visit(desktop)
-    await ready(p)
-    await capture(p, '01-inicio')
-    await p.mouse.move(1050, 322)
-    await button(p, 'Pausar movimiento').click()
-    await button(p, 'Reanudar movimiento').click()
-    for (const [k, label] of [
-      [0.21, '02-arco'],
-      [0.37, '03-hombro'],
-      [0.89, '04-monitor'],
-      [0.94, '05-empalme'],
-      [1, '06-menova'],
-    ]) {
-      await at(p, k)
-      await capture(p, label)
-    }
-    await project(p)
-    await order(p)
-    await capture(p, '07-pedido')
-    await at(p, 0.85)
-    await capture(p, '08-regreso')
-    await at(p, 0)
-    await skip(p)
-    assert(await p.getByText('En preparación ✓').isVisible())
-    await reset(p)
-    await p.reload({ waitUntil: 'domcontentloaded' })
-    await project(p)
-    await menu(p, 'experiencia')
-    await capture(p, '09-experiencia')
-    await menu(p, 'contacto')
-    await capture(p, '10-contacto')
-    await p.locator('header a[href="#inicio"]').click()
-    await p.waitForFunction(() => scrollY === 0)
-    await p.mouse.wheel(0, 2400)
-    await p.waitForFunction(() => scrollY > 1600)
-    await p.mouse.wheel(0, -3000)
-    await p.waitForFunction(() => scrollY < 2)
-    await skip(p)
-    await p.setViewportSize(mobile)
-    await p.waitForTimeout(700)
-    await project(p)
-    await menu(p, 'proyectos')
-    await p.setViewportSize(desktop)
-    await p.waitForTimeout(700)
-    await project(p)
-    await menu(p, 'proyectos')
-    await p.locator('header a[href="#inicio"]').click()
-    await button(p, 'Pausar movimiento').waitFor()
-    assert.equal(await p.locator('canvas').count(), 1)
-    await p.close()
-  }
-  if (selected('compact'))
-    for (const viewport of [mobile, { width: 768, height: 1024 }]) {
-      const p = await visit(viewport)
-      await ready(p)
-      const prefix = String(viewport.width)
-      await capture(p, prefix + '-inicio')
-      await menu(p, 'proyectos')
-      await capture(p, prefix + '-menova')
-      await order(p)
-      await reset(p)
-      await button(p, 'Convertir en registro').click()
-      await p.getByText('20 min', { exact: true }).waitFor()
-      await button(p, 'Ver transcripción').evaluate((b) =>
-        b.parentElement.scrollIntoView({ block: 'center' }),
-      )
-      await capture(p, prefix + '-voz')
-      await button(p, 'Ver transcripción').click()
-      await button(p, 'Generar señal').click()
-      await button(p, 'Evaluar señal').click()
-      await p.getByText(/no se confirmó/).waitFor()
-      await p
-        .locator('#mercados button')
-        .evaluate((b) => b.parentElement.scrollIntoView({ block: 'center' }))
-      await capture(p, prefix + '-mercados')
-      await menu(p, 'experiencia')
-      await menu(p, 'contacto')
-      await p.close()
-    }
-  if (selected('fallback'))
-    for (const scenario of ['reduced', 'webgl', 'failure', 'slow', 'skip', 'jump', 'svg']) {
-      const p = await visit(scenario === 'webgl' ? mobile : desktop, scenario)
-      if (scenario === 'jump') {
-        await skip(p)
-      } else {
-        if (scenario === 'webgl') {
-          await button(p, 'Abrir menú').click()
-          assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Proyectos')
-          await p.keyboard.press('Escape')
-          assert.equal(
-            await p.evaluate(() => document.activeElement.getAttribute('aria-label')),
-            'Abrir menú',
-          )
+  for (const [width, height, mode, deviceScaleFactor = 1] of [
+    [1440, 900],
+    [1366, 768],
+    [1534, 696, undefined, 1.25],
+    [768, 1024],
+    [390, 844],
+    [390, 844, 'reduce'],
+    [1366, 768, 'fallback'],
+  ]) {
+    const key = mode || String(width)
+    if (process.argv[2] && process.argv[2] !== key) continue
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor,
+      reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference',
+    })
+    page.setDefaultTimeout(30000)
+    watch(page)
+    if (mode === 'fallback')
+      await page.addInitScript(() => {
+        const get = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          return type === 'webgl2' ? null : get.call(this, type, ...args)
         }
-        if (scenario === 'skip') await p.getByText(/Saltar intro/).click()
-        await p.waitForFunction(
-          () => !document.querySelector('canvas') && !document.body.textContent.includes('Saltar intro'),
-          undefined,
-          { timeout: 9000 },
-        )
-        await p.waitForFunction(() => document.images[0].naturalWidth > 0)
-        if (['reduced', 'webgl'].includes(scenario)) await capture(p, scenario)
-        if (scenario === 'svg') assert((await p.locator('img').getAttribute('src')).endsWith('.svg'))
-        if (scenario === 'reduced') {
-          assert(!(await p.locator('html').evaluate((e) => e.classList.contains('lenis'))))
-          await p.keyboard.press('Tab')
-          assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Saltar al contenido')
-          await p.keyboard.press('Enter')
-          await project(p)
-          await p.keyboard.press('Tab')
-          assert.equal(
-            await p.evaluate(() => document.activeElement.textContent.trim()),
-            'Visitar Menova',
-          )
-        } else await menu(p, 'proyectos')
+      })
+    await page.goto(base)
+    await page.locator('h1').waitFor()
+    assert.equal(await page.locator('#proyectos + #contacto').count(), 1)
+    assert.equal(await page.locator('#inicio p a[href="https://menova-frontend.vercel.app/"]').count(), 1)
+    await page.evaluate(() => document.fonts.ready)
+    if (!mode) {
+      const pause = page.getByLabel('Pausar movimiento')
+      await pause.waitFor()
+      await page.waitForTimeout(950)
+      if (width === 1440) {
+        const shot = () => page.screenshot({ clip: { x: 900, y: 260, width: 350, height: 480 } })
+        const a = await shot()
+        await page.waitForTimeout(550)
+        assert(!a.equals(await shot()))
       }
-      await order(p)
-      await reset(p)
-      await menu(p, 'contacto')
-      await p.close()
+      await pause.click()
+    } else assert.equal(await page.locator('canvas').count(), 0)
+    const languages = await page
+      .getByText(/TypeScript · Python/)
+      .first()
+      .boundingBox()
+    assert(languages.y >= 0 && languages.y + languages.height < height)
+    assert.deepEqual(
+      await page.locator('header a').evaluateAll((links) => links.map((a) => a.hash)),
+      ids.map((id) => '#' + id),
+    )
+    assert.deepEqual(
+      await page.locator('main [id][tabindex="-1"]').evaluateAll((els) => els.map((el) => el.id)),
+      ids,
+    )
+    assert.equal(await page.locator('canvas').count(), mode ? 0 : 1)
+    if (width >= 1000) {
+      const hero = await page.locator('#studio').boundingBox()
+      const name = await page.locator('h1').boundingBox()
+      assert(Math.abs(hero.y) < 1 && hero.height >= height - 1, 'El avatar debe estar en la portada')
+      assert(name.x < width * 0.15 && name.x + name.width < width * 0.62, 'Nombre a la izquierda')
+      assert.equal(await page.locator('#inicio #stack').count(), mode ? 0 : 1)
     }
+    for (const id of ids) {
+      if (id !== 'inicio') {
+        if (width < 701 && id !== 'contacto') await page.locator('header button').click()
+        const a = page.locator('header a[href="#' + id + '"]')
+        if (width < 701 && id !== 'contacto') {
+          for (let i = 1; i < ids.indexOf(id); i++) await page.keyboard.press('Tab')
+          assert(await a.evaluate((el) => document.activeElement === el))
+        } else await a.focus()
+        await page.keyboard.press('Enter')
+      }
+      await page.waitForTimeout(550)
+      const status = await page.evaluate(() => ({
+        y: scrollY,
+        focus: document.activeElement.id,
+        current: document.querySelector('header [aria-current]')?.hash,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        visible: [...document.querySelectorAll('#stack article')].map(
+          (a) => getComputedStyle(a).opacity,
+        ),
+      }))
+      console.log(
+        key,
+        id,
+        status.y,
+        status.focus,
+        status.current,
+        status.overflow,
+        id === 'stack' ? status.visible : '',
+      )
+      if (id === 'stack' && width >= 1000 && !mode) {
+        const rect = await page.locator('#stack').boundingBox()
+        assert(rect.y >= 82 && rect.y + rect.height <= height + 1)
+        assert(Math.abs(rect.width - 2 * rect.height) < 1)
+        assert(Math.abs(rect.x + rect.width / 2 - width / 2) < 1)
+        assert(status.visible.every((o) => o === '1'))
+      }
+      await page.screenshot({ path: dir + '/' + key + '-' + id + '.png' })
+      if (id === 'inicio' && width === 1440) {
+        const distance = (await page.locator('#inicio').boundingBox()).height - height
+        for (const [progress, frame] of [
+          [0.2, 'perfil'],
+          [0.39, 'hombro'],
+          [0.68, 'monitor'],
+          [0.9],
+          [0.39],
+          [0],
+        ]) {
+          await page.evaluate((top) => window.scrollTo(0, top), progress * distance)
+          await page.waitForTimeout(450)
+          const panel = await page
+            .locator('#stack')
+            .evaluate((el) => ({ inert: el.inert, opacity: Number(getComputedStyle(el).opacity) }))
+          assert.equal(panel.inert, progress < 0.76)
+          assert.equal(panel.opacity, progress < 0.76 ? 0 : 1)
+          if (frame) await page.screenshot({ path: dir + '/' + key + '-' + frame + '.png' })
+        }
+      }
+      if (id !== 'inicio' && (status.focus !== id || status.current !== '#' + id))
+        errors.push([key, id, status])
+      if (status.overflow > 1) errors.push([key, 'overflow', status.overflow])
+      if (id !== 'inicio') {
+        const rect = await page.locator('#' + id + ' h2').boundingBox()
+        const header = await page.locator('header').boundingBox()
+        assert(
+          rect.y >= header.height - 1 && rect.y + rect.height <= height,
+          key + ' ' + id + ' título fuera de vista',
+        )
+      }
+      if (id === 'stack') {
+        await page.keyboard.press('Tab')
+        assert(
+          await page
+            .locator('#stack>button')
+            .evaluate(
+              (el) =>
+                el === document.activeElement &&
+                el.matches(':focus-visible') &&
+                getComputedStyle(el).outlineStyle !== 'none',
+            ),
+        )
+        await page.keyboard.press('Enter')
+        await page.locator('dialog').waitFor()
+        await page.keyboard.press('Escape')
+        assert(await page.locator('#stack>button').evaluate((el) => el === document.activeElement))
+      }
+      if (id === 'proyectos') {
+        assert.equal(
+          await page.locator('#proyectos a[href^="https:"][rel="noopener noreferrer"]:visible').count(),
+          3,
+        )
+        assert.equal(await page.locator('details[open]').count(), 0)
+        assert.equal(await page.locator('#proyectos article:visible').count(), 3)
+        if (width >= 1000) {
+          const code = await page.locator('#proyectos a[href*="github.com"]').boundingBox()
+          assert(code.y + code.height <= height)
+        }
+      }
+    }
+    for (const detail of await page.locator('details').all()) {
+      await detail.locator('summary').click()
+      const b = detail.locator('button')
+      const old = await b.innerText()
+      await b.click()
+      assert.notEqual(await b.innerText(), old)
+      await detail.locator('summary').click()
+    }
+    await page.locator('header a[href="#inicio"]').click()
+    await page.goBack()
+    await page.waitForTimeout(300)
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'contacto')
+    await page.goForward()
+    await page.waitForFunction(() => window.scrollY < 5)
+    if (width === 1440) {
+      await page.mouse.move(700, 450)
+      for (const delta of [370, 440, 340, 410, 550, 730, 1350, 1140, 1210]) {
+        await page.mouse.wheel(0, delta)
+        await page.waitForTimeout(280)
+      }
+      await page.waitForFunction(() => window.scrollY > document.querySelector('#inicio').offsetHeight)
+      for (const delta of [-2400, -2700, -3300]) {
+        await page.mouse.wheel(0, delta)
+        await page.waitForTimeout(280)
+      }
+      await page.waitForFunction(() => window.scrollY < 5)
+      assert.equal(await page.locator('header a[aria-current]').getAttribute('href'), '#inicio')
+    }
+    await page.goto(base + '#proyectos')
+    await page.reload()
+    await page.waitForTimeout(650)
+    const title = await page.locator('#proyectos h2').boundingBox()
+    if (title.y < 60 || title.y > height / 2) errors.push([key, 'reload', title])
+    await page.close()
+  }
+  if (process.env.VIDEO === '1' || process.argv[2] === 'video') await recordTour()
   assert.deepEqual(errors, [])
-  console.log('OK', only || 'todos los modos')
 } finally {
-  if (errors.length) console.error(errors)
   await browser.close()
 }

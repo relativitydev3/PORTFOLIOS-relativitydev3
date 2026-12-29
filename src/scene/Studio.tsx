@@ -11,8 +11,7 @@ import {
   type Texture,
 } from 'three'
 import { useFrame } from '@react-three/fiber'
-import { contact, night, paint, drawScreen } from './materials'
-import type { Order } from '../state'
+import { contact, night } from './materials'
 import type { RefObject } from 'react'
 
 export const display = { x: 0, y: 1.054, z: 0.755, w: 0.685, h: 0.3425 }
@@ -127,28 +126,9 @@ function Plant() {
     </group>
   )
 }
-export function Studio({
-  order,
-  clock,
-  screen,
-}: {
-  order: Order
-  clock: RefObject<number>
-  screen: RefObject<Mesh | null>
-}) {
+export function Studio({ clock, map }: { clock: RefObject<number>; map: Texture }) {
   const city = useMemo(night, []),
     shadow = useMemo(contact, [])
-  const map = useMemo(() => paint(1024, 512, () => {}), [])
-  useEffect(() => {
-    const board = document.getElementById('pedido')
-    if (!board) return
-    const rasterize = () => drawScreen(map, board)
-    const observer = new ResizeObserver(rasterize)
-    observer.observe(board)
-    rasterize()
-    return () => observer.disconnect()
-  }, [order, map])
-  useEffect(() => () => map.dispose(), [map])
   useEffect(
     () => () => {
       city.dispose()
@@ -250,7 +230,7 @@ export function Studio({
             <meshBasicMaterial color="#7195fc" />
           </mesh>
         ))}
-        <mesh ref={screen} rotation-y={Math.PI}>
+        <mesh rotation-y={Math.PI}>
           <planeGeometry args={[w, h]} />
           <meshBasicMaterial map={map} toneMapped={false} />
         </mesh>

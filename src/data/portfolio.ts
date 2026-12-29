@@ -1,11 +1,62 @@
 export const portfolio = {
   name: 'Johan Rojas',
   fullName: 'Johan Andrés Rojas Naranjo',
-  role: 'Software Engineer',
+  role: 'Soy desarrollador full stack',
   city: 'Medellín, Colombia',
-  intro:
-    'Desarrollo productos web y agentes de voz que automatizan tareas de logística, atención y seguimiento',
-  bridge: 'Del menú de la mesa a la pantalla de la cocina.',
+  intro: 'Desde 2022 desarrollo software para logística.',
+  languages: 'TypeScript · Python · PHP · JavaScript · SQL',
+  stack: [
+    [
+      'Frontend',
+      'React, Next.js y Tailwind CSS',
+      'Construí el menú móvil y el panel del restaurante en Menova.',
+    ],
+    [
+      'Backend',
+      'Node.js, NestJS, FastAPI y Yii2',
+      'Desarrollé APIs para pedidos y análisis de mercados, y módulos contables en PHP.',
+    ],
+    [
+      'Datos',
+      'PostgreSQL, MySQL y Redis',
+      'Guardé pedidos en PostgreSQL y reportes de conductores en MySQL.',
+    ],
+    [
+      'IA y voz',
+      'OpenAI, Twilio y WebSockets',
+      'Convertí las respuestas de una llamada en datos que el equipo de logística puede consultar.',
+    ],
+    [
+      'Infraestructura',
+      'Docker, GitHub Actions y Vercel',
+      'Preparé entornos, automaticé pruebas y desplegué aplicaciones.',
+    ],
+  ],
+  extra: [
+    ['Backend', 'Fastify, Laravel, Socket.IO y Prisma'],
+    ['Móvil', 'Flutter'],
+    ['Infraestructura', 'Git, Linux, AWS y Azure'],
+    ['Calidad y entrega', 'Vitest y CI/CD'],
+  ],
+  freelance: [
+    {
+      title: 'ASISTMED',
+      sector: 'Salud a domicilio',
+      year: 2026,
+      text: 'Desarrollé un sitio donde las familias pueden consultar servicios de enfermería a domicilio, revisar la cobertura y solicitar atención.',
+      tools: ['React', 'Node.js'],
+      url: 'https://asistmedmedicinaasistida.com/',
+      code: 'https://github.com/relativitydev3/ASISTMED',
+    },
+    {
+      title: 'Kannabyte',
+      sector: 'Sitio corporativo',
+      year: 2026,
+      text: 'Construí la web corporativa de Kannabyte para explicar las etapas de producción de cannabis medicinal en Colombia.',
+      tools: ['React'],
+      url: 'https://kannabyte.com/',
+    },
+  ],
   github: 'https://github.com/relativitydev3',
   linkedin: 'https://www.linkedin.com/in/johandev3/',
   email: '',
@@ -13,19 +64,10 @@ export const portfolio = {
   cv: '',
   menova: {
     title: 'Menova',
-    role: 'Fundador y desarrollador',
     url: 'https://menova-frontend.vercel.app/',
-    text: 'Construí un menú QR para que cada mesa pueda pedir o llamar al mesero. El restaurante recibe las solicitudes al instante en un solo panel.',
-    tools: ['React', 'TypeScript', 'Next.js', 'NestJS', 'PostgreSQL', 'Socket.IO'],
-    product: 'Hamburguesa clásica',
-    price: '$ 24.000',
-    table: 'Mesa 04',
+    description: 'una plataforma de pedidos por QR para restaurantes',
   },
   voice: {
-    title: 'Agente de voz para logística',
-    role: 'Go Solutions',
-    text: 'Para actualizar los viajes sin transcribir cada llamada, conecté Twilio Media Streams con OpenAI por WebSockets. Mi backend consulta la ubicación y las novedades y convierte la respuesta en campos que el equipo puede revisar.',
-    tools: ['Node.js', 'Fastify', 'TypeScript', 'MySQL'],
     showVolume: true,
     volume: 'Más de 200 llamadas diarias en producción',
     source: 'Dato histórico de mi hoja de vida',
@@ -38,9 +80,9 @@ export const portfolio = {
     ],
   },
   market: {
-    title: 'Análisis de mercados con agentes de IA',
-    role: 'Simulación',
-    text: 'Para entender por qué se genera una señal, separé la lectura de precios, la decisión y la evaluación. Aquí puedes seguir una cotización ficticia y contrastar la señal con el siguiente dato.',
+    title: 'Análisis de mercados con IA',
+    role: 'Proyecto para cliente · Simulación',
+    text: 'Desarrollé un panel para comparar las señales de varios agentes con cotizaciones reales en un entorno de simulación. Implementé los servicios en Python y FastAPI, y el panel en React y TypeScript.',
     tools: ['Python', 'FastAPI', 'React', 'Redis', 'PostgreSQL', 'WebSockets'],
     series: [94, 97, 96, 98, 97, 100, 99, 102, 101, 104, 103, 106, 109, 107],
     threshold: 108,
@@ -48,18 +90,20 @@ export const portfolio = {
   experience: [
     {
       company: 'Go Solutions',
-      period: 'Septiembre de 2022 — Actualidad',
-      text: 'En un equipo de tres migré módulos logísticos y contables de Yii 1 a Yii 2. También integré los sistemas con Siigo, HGI y RNDC.',
+      role: 'Desarrollador full stack',
+      period: 'Septiembre de 2022 – actualidad',
+      text: [
+        'El equipo de logística necesitaba saber cómo iba cada viaje. Desarrollé un agente que llama a los conductores, pregunta por su ubicación y registra las novedades en MySQL. Conecté Twilio con OpenAI mediante WebSockets y construí el backend con TypeScript, Node.js y Fastify.',
+        'En un equipo de tres desarrolladores migré módulos logísticos y contables de Yii 1 a Yii 2. El sistema se integra con Siigo, HGI y el RNDC. También automaticé tareas operativas con Python.',
+      ],
     },
     {
       company: 'Cargranel',
-      period: 'Febrero — Julio de 2022 · Prácticas',
-      text: 'Desarrollé módulos de pagos e importaciones durante mis prácticas.',
+      role: 'Prácticas en desarrollo de software',
+      period: 'Febrero – julio de 2022',
+      text: [
+        'Desarrollé módulos para rastrear pagos y gestionar importaciones y exportaciones con PHP, Yii2 y JavaScript.',
+      ],
     },
-  ],
-  areas: [
-    ['Software Engineer', 'Sistemas empresariales · Yii y PHP', 'trayectoria'],
-    ['Full-Stack / Product Engineer', 'Menova · React y NestJS', 'proyectos'],
-    ['Applied AI Engineer', 'Agente de voz · Twilio y OpenAI', 'voz'],
   ],
 }

@@ -1,0 +1,546 @@
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useGSAP } from '@gsap/react'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+import { portfolio as p } from './data/portfolio'
+import { desktop, tourMedia, visualMode, type Motion } from './state'
+import { Boundary } from './Boundary'
+import { Mark, Icon } from './Icon'
+import Projects from './Projects'
+import s from './App.module.css'
+
+gsap.registerPlugin(ScrollTrigger, useGSAP)
+const Scene = lazy(() => import('./scene/Scene'))
+const reduce = '(prefers-reduced-motion: reduce)'
+let hasWebGL: boolean | undefined
+function initialMode() {
+  const reduced = matchMedia(reduce).matches
+  if (!reduced && hasWebGL === undefined) {
+    const ctx = document.createElement('canvas').getContext('webgl2')
+    hasWebGL = !!ctx
+    ctx?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  return visualMode(reduced, !!hasWebGL, matchMedia(desktop).matches, matchMedia(tourMedia).matches)
+}
+function Navigation({ scrolled }: { scrolled: boolean }) {
+  const [open, toggle] = useState(false)
+  const menu = useRef<HTMLButtonElement>(null)
+  const firstLink = useRef<HTMLAnchorElement>(null)
+  useLayoutEffect(() => {
+    if (open) firstLink.current?.focus()
+  }, [open])
+  useEffect(() => {
+    function close(e: KeyboardEvent) {
+      if (open && e.key === 'Escape') {
+        toggle(false)
+        menu.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [open])
+  return (
+    <header
+      className={s.header + ' ' + (scrolled ? s.scrolled : '')}
+      onClick={(e) => {
+        if ((e.target as Element).closest('a')) toggle(false)
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) toggle(false)
+      }}
+    >
+      <i className={s.progress} />
+      <a className={s.logo} href="#inicio" aria-label="Johan Rojas · Inicio">
+        <Mark />
+      </a>
+      <button
+        className={s.menu}
+        ref={menu}
+        aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+        onClick={() => toggle(!open)}
+        aria-controls="links"
+        aria-expanded={open}
+      >
+        <Icon name={open ? 'close' : 'menu'} size={25} />
+      </button>
+      <nav className={open ? s.open : ''} id="links" aria-label="Principal">
+        <a ref={firstLink} href="#stack">
+          Stack
+        </a>
+        <a href="#experiencia">Experiencia</a>
+        <a href="#proyectos">Freelance</a>
+      </nav>
+      <div className={s.social}>
+        <a href="#contacto">
+          Hablemos <Icon name="out" size={16} />
+        </a>
+      </div>
+    </header>
+  )
+}
+function Languages() {
+  return (
+    <div className={s.languages}>
+      <strong>Lenguajes</strong>
+      {p.languages}
+    </div>
+  )
+}
+function Stack() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  return (
+    <section id="stack" className={s.stack} tabIndex={-1}>
+      <h2>Mi stack</h2>
+      <Languages />
+      {p.stack.map(([name, tools, example]) => (
+        <article key={name}>
+          <strong>{name}</strong>
+          <div>
+            <b>{tools}</b>
+            <p>{example}</p>
+          </div>
+        </article>
+      ))}
+      <button onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
+        Ver más herramientas <Icon name="out" size={16} />
+      </button>
+      <dialog data-lenis-prevent="" ref={dialog} aria-label="Más herramientas">
+        <h3>Más herramientas</h3>
+        {p.extra.map(([area, tools]) => (
+          <p key={area}>
+            <strong>{area}</strong> · {tools}
+          </p>
+        ))}
+        <button onClick={() => dialog.current?.close()}>Cerrar</button>
+      </dialog>
+    </section>
+  )
+}
+export default function App() {
+  const root = useRef<HTMLDivElement>(null),
+    story = useRef<HTMLElement>(null)
+  const smooth = useRef<Lenis | null>(null)
+  const motion = useRef<Motion>({
+    progress: 0,
+    travel: 0,
+    paused: false,
+    get focus() {
+      return Math.max(0, 1 - this.progress / 0.23)
+    },
+  })
+  const [mode, setMode] = useState(initialMode),
+    [percent, load] = useState(0),
+    [paused, pause] = useState(false)
+  const [active, setActive] = useState(true),
+    [scrolled, scroll] = useState(false)
+  const failed = useRef(false)
+  const resumeAt = useRef('')
+  const lastJump = useRef({ id: '', y: 0 })
+  const switchMode = useCallback(
+    (next: typeof mode) => {
+      if (next === mode) return
+      const current = location.hash.slice(1)
+      const target = document.getElementById(current)
+      if (
+        target &&
+        (Math.abs(target.getBoundingClientRect().top) < 100 ||
+          (current === lastJump.current.id && Math.abs(window.scrollY - lastJump.current.y) < 5))
+      )
+        resumeAt.current = current
+      if (next !== 'static' && mode === 'static') load(0)
+      setMode(next)
+    },
+    [mode],
+  )
+  const fail = useCallback(() => {
+    failed.current = true
+    switchMode('static')
+  }, [switchMode])
+  const onLoad = useCallback((n: number) => load((old) => Math.max(old, n)), [])
+  const tour = mode === 'tour',
+    live = mode !== 'static',
+    ready = percent === 100
+  const anchor = useCallback((id: string) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    if (smooth.current) {
+      const target =
+        id === 'stack' && story.current ? Math.floor(story.current.offsetHeight - innerHeight) : el
+      smooth.current.scrollTo(target, { immediate: true, force: true })
+    } else el.scrollIntoView({ behavior: 'instant' })
+    ScrollTrigger.update()
+    lastJump.current = { id, y: window.scrollY }
+    el.focus({ preventScroll: true })
+  }, [])
+  useEffect(() => {
+    const queries = [desktop, tourMedia, reduce].map((query) => matchMedia(query))
+    function update() {
+      if (!failed.current) switchMode(initialMode())
+    }
+    queries.forEach((query) => query.addEventListener('change', update))
+    function jump(e: MouseEvent) {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
+      if (!a || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      e.preventDefault()
+      const id = a.hash.slice(1)
+      if (location.hash !== a.hash) history.pushState(null, '', a.hash)
+      anchor(id)
+    }
+    function back() {
+      anchor(location.hash.slice(1) || 'inicio')
+    }
+    function position() {
+      const y = window.scrollY
+      scroll(y > (tour ? window.innerHeight * 0.68 : 50))
+      const rect = document.getElementById('studio')!.getBoundingClientRect()
+      const world = document.getElementById('world')!
+      const showing = rect.bottom > 0 && rect.top < innerHeight
+      world.style.visibility = showing ? 'visible' : 'hidden'
+      world.style.height = rect.height + 'px'
+      world.style.transform = 'translateY(' + rect.top + 'px)'
+      world.style.opacity = String(tour ? Math.max(0, Math.min(1, (rect.bottom / innerHeight) * 2)) : 1)
+      setActive(!document.hidden && showing)
+      if (motion.current.paused && showing) motion.current.requestFrame?.()
+      const max = document.documentElement.scrollHeight - innerHeight
+      root.current?.style.setProperty('--read', String(y / Math.max(1, max)))
+      let current = tour && y > innerHeight * 0.34 ? 'stack' : 'inicio'
+      for (const id of ['stack', 'experiencia', 'proyectos', 'contacto']) {
+        if (id === 'stack' && tour) continue
+        if (document.getElementById(id)!.getBoundingClientRect().top < innerHeight * 0.35) current = id
+      }
+      if (y >= max - 2) current = 'contacto'
+      root.current?.querySelectorAll('header a').forEach((a) => {
+        if (a.getAttribute('href') === '#' + current) a.setAttribute('aria-current', 'location')
+        else a.removeAttribute('aria-current')
+      })
+    }
+    position()
+    const observer = new ResizeObserver(position)
+    observer.observe(document.body)
+    window.addEventListener('scroll', position, { passive: true })
+    window.addEventListener('resize', position)
+    document.addEventListener('visibilitychange', position)
+    document.addEventListener('click', jump)
+    window.addEventListener('popstate', back)
+    return () => {
+      observer.disconnect()
+      queries.forEach((query) => query.removeEventListener('change', update))
+      window.removeEventListener('scroll', position)
+      window.removeEventListener('resize', position)
+      document.removeEventListener('visibilitychange', position)
+      document.removeEventListener('click', jump)
+      window.removeEventListener('popstate', back)
+    }
+  }, [tour, anchor, switchMode])
+  useEffect(() => {
+    if (!live || ready || !active) return
+    const timeout = setTimeout(fail, 5000)
+    return () => clearTimeout(timeout)
+  }, [live, ready, active, fail])
+  useGSAP(
+    () => {
+      const parent = root.current!,
+        trigger = story.current!,
+        m = motion.current
+      const stack = document.getElementById('stack')!
+      Object.assign(m, { progress: 0, travel: 0 })
+      const mm = gsap.matchMedia()
+      if (tour)
+        mm.add(tourMedia, () => {
+          const lenis = new Lenis({ autoRaf: false, anchors: false })
+          smooth.current = lenis
+          const tick = (seconds: number) => lenis.raf(seconds * 1000)
+          const sync = () => ScrollTrigger.update()
+          lenis.on('scroll', sync)
+          gsap.ticker.add(tick)
+          const copy = parent.querySelector<HTMLElement>('.' + s.copy)!
+          const controls = parent.querySelector<HTMLElement>('.' + s.bottom)!
+          const rows = stack.querySelectorAll('article')
+          const paint = () => {
+            const p = m.progress
+            if (m.paused) m.requestFrame?.()
+            parent.style.setProperty('--exit', String(Math.min(1, p / 0.14)))
+            parent.style.setProperty('--veil', String(Math.max(0, 1 - p / 0.34)))
+            copy.inert = controls.inert = p > 0.14
+            stack.inert = p < 0.76
+            const current = Math.min(rows.length - 1, Math.floor(((p - 0.8) / 0.2) * rows.length))
+            rows.forEach((row, i) => row.classList.toggle(s.highlight, i === current))
+          }
+          paint()
+          gsap
+            .timeline({
+              defaults: { ease: 'none' },
+              onUpdate: paint,
+              scrollTrigger: {
+                onRefresh: paint,
+                trigger,
+                start: 'top top',
+                end: 'bottom bottom',
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
+            })
+            .to(m, { progress: 1, duration: 1 }, 0)
+            .to(m, { travel: 1, duration: 0.72 }, 0.035)
+            // Al llegar de frente, el HTML interactivo ocupa la pantalla del monitor.
+            .fromTo(stack, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.035 }, 0.755)
+          const line = trigger.querySelector('svg.' + s.bridge + ' path')!
+          const row = stack.querySelector<HTMLElement>('article:last-of-type')!
+          const axis = parent.querySelector<HTMLElement>('[data-axis]')!
+          const connect = () => {
+            const end = axis.getBoundingClientRect()
+            const x = row.getBoundingClientRect().right
+            const y = stack.offsetTop + row.offsetTop + row.offsetHeight - innerHeight - 1
+            const stop = end.top - trigger.getBoundingClientRect().bottom
+            line.setAttribute(
+              'd',
+              `M ${x - 1} ${y} V ${stop - 60}
+              Q ${x} ${stop - 25} ${x - 35} ${stop - 25} H ${end.left + 26}
+              Q ${end.left + 1} ${stop - 25} ${end.left + 1} ${stop}`,
+            )
+          }
+          connect()
+          gsap.fromTo(
+            line,
+            { strokeDashoffset: 1 },
+            {
+              strokeDashoffset: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#experiencia',
+                start: 'top bottom',
+                end: 'top 52%',
+                scrub: true,
+                onRefresh: connect,
+              },
+            },
+          )
+          return () => {
+            gsap.ticker.remove(tick)
+            lenis.off('scroll', sync)
+            lenis.destroy()
+            smooth.current = null
+            copy.inert = controls.inert = stack.inert = false
+            parent.style.removeProperty('--exit')
+            parent.style.removeProperty('--veil')
+          }
+        })
+      if (live)
+        mm.add('(prefers-reduced-motion:no-preference)', () => {
+          if (mode === 'compact') {
+            gsap.to(m, {
+              travel: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#studio',
+                start: 'clamp(top 46%)',
+                end: 'top 10%',
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
+              onUpdate: () => {
+                if (m.paused) m.requestFrame?.()
+              },
+            })
+          }
+          const reveal = (selector: string, y: number, start: string) => {
+            parent.querySelectorAll(selector).forEach((el) =>
+              gsap.from(el, {
+                y,
+                opacity: 0,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: el,
+                  start,
+                  end: 'top 87%',
+                  scrub: true,
+                  invalidateOnRefresh: true,
+                },
+              }),
+            )
+          }
+          if (!tour) reveal('#stack article', 12, 'top 99%')
+          reveal('[data-job]', 12, 'top 99%')
+          reveal('[data-body]', 16, 'top 95%')
+          reveal('#proyectos h2', 16, 'top 99%')
+          gsap.from('[data-axis]', {
+            scaleY: 0,
+            transformOrigin: 'top',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '[data-axis]',
+              start: 'top bottom',
+              end: 'bottom 55%',
+              scrub: true,
+            },
+          })
+          parent.querySelectorAll('[data-art] svg').forEach((el) =>
+            gsap.fromTo(
+              el,
+              { yPercent: -2 },
+              {
+                yPercent: 2,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: el.parentElement,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: true,
+                },
+              },
+            ),
+          )
+          parent.querySelectorAll('[data-art]').forEach((el, i) =>
+            gsap.from(el, {
+              clipPath: 'inset(100% 0 0 0)',
+              ease: 'none',
+              scrollTrigger: {
+                trigger: el,
+                start: i ? 'top 95%' : 'top 100%',
+                end: 'top 65%',
+                scrub: true,
+              },
+            }),
+          )
+        })
+      let mounted = true
+      const refresh = () => {
+        if (mounted) ScrollTrigger.refresh()
+      }
+      document.fonts.ready.then(refresh)
+      parent.addEventListener('toggle', refresh, true)
+      window.addEventListener('orientationchange', refresh)
+      return () => {
+        parent.removeEventListener('toggle', refresh, true)
+        mounted = false
+        window.removeEventListener('orientationchange', refresh)
+        mm.revert()
+      }
+    },
+    { scope: root, dependencies: [mode], revertOnUpdate: true },
+  )
+  useLayoutEffect(() => {
+    if (location.hash === '#sobre-mi') history.replaceState(null, '', '#inicio')
+    if (location.hash) anchor(location.hash.slice(1))
+  }, [anchor])
+  useLayoutEffect(() => {
+    if (resumeAt.current) {
+      anchor(resumeAt.current)
+      resumeAt.current = ''
+    }
+  }, [mode, anchor])
+  useEffect(() => {
+    if (ready) ScrollTrigger.refresh()
+  }, [ready])
+  return (
+    <div ref={root} className={s.app + ' ' + (tour ? s.tour : '')}>
+      <a className={s.skip} href="#stack">
+        Saltar al contenido
+      </a>
+      <Navigation scrolled={scrolled} />
+      <main>
+        <div id="world" className={s.scene}>
+          <img
+            fetchPriority="high"
+            onLoad={() => onLoad(25)}
+            alt="Desarrollador trabajando frente al monitor en un estudio nocturno"
+            src="/studio.webp"
+            onError={(e) => {
+              if (!e.currentTarget.src.endsWith('.svg')) e.currentTarget.src = '/studio.svg'
+            }}
+          />
+          {live && (
+            <div className={s.live} aria-hidden="true" style={{ opacity: ready ? 1 : 0 }}>
+              <Boundary fail={fail}>
+                <Suspense fallback={null}>
+                  <Scene
+                    paused={paused}
+                    compact={mode === 'compact'}
+                    tour={tour}
+                    active={active}
+                    motion={motion}
+                    onLoad={onLoad}
+                    onFailure={fail}
+                  />
+                </Suspense>
+              </Boundary>
+            </div>
+          )}
+        </div>
+        <section id="inicio" tabIndex={-1} className={s.story} ref={story}>
+          <div className={s.stage}>
+            <div id="studio" className={s.slot} />
+            <div className={s.grid}>
+              <div className={s.copy}>
+                <div className={s.location}>
+                  <Icon name="pin" size={17} />
+                  {p.city}
+                </div>
+                <h1>
+                  {p.name}
+                  <span>.</span>
+                </h1>
+                <div className={s.role}>{p.role}</div>
+                <p>
+                  {p.intro} También fundé{' '}
+                  <a href={p.menova.url} target="_blank" rel="noopener noreferrer">
+                    {p.menova.title}
+                  </a>
+                  , {p.menova.description}.
+                </p>
+                <Languages />
+                <div className={s.actions}>
+                  <a href="#stack">
+                    Ver mi stack <Icon name="down" size={19} />
+                  </a>
+                  <a href="#experiencia">
+                    Experiencia <Icon name="out" size={18} />
+                  </a>
+                </div>
+              </div>
+              {tour && <Stack />}
+            </div>
+            <div className={s.bottom}>
+              {live && ready && (
+                <span aria-hidden="true" className={s.done}>
+                  LOADING 100%
+                </span>
+              )}
+              <span className={s.guide}>
+                <Icon name="scroll" size={22} />
+                Desliza para explorar
+              </span>
+              {live &&
+                (!ready ? (
+                  <button className={s.load} onClick={fail}>
+                    <span aria-live="polite">LOADING {percent}%</span> Saltar intro
+                  </button>
+                ) : (
+                  <button
+                    className={s.pause}
+                    aria-label={paused ? 'Reanudar movimiento' : 'Pausar movimiento'}
+                    title={paused ? 'Reanudar movimiento' : 'Pausar movimiento'}
+                    onClick={() => {
+                      motion.current.paused = !paused
+                      pause(!paused)
+                    }}
+                  >
+                    <Icon name={paused ? 'play' : 'pause'} size={17} />
+                  </button>
+                ))}
+            </div>
+          </div>
+          {tour && (
+            <svg aria-hidden="true" className={s.bridge}>
+              <path pathLength="1" />
+            </svg>
+          )}
+        </section>
+        {!tour && <Stack />}
+        <Projects />
+      </main>
+    </div>
+  )
+}

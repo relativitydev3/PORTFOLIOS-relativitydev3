@@ -5,15 +5,16 @@ import { CatmullRomCurve3, MathUtils, Mesh, PerspectiveCamera, Vector3 } from 't
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { Suspense, useEffect, useMemo, useRef, useState, useEffectEvent, type RefObject } from 'react'
 import { animator, avatarUrl } from './avatar.config'
-import { Studio, display } from './Studio'
-import type { Order, Motion } from '../state'
+import { display, Studio } from './Studio'
+import { drawStack, monitorTexture } from './monitor'
+import type { Motion } from '../state'
 
 export type SceneProps = {
   motion: RefObject<Motion>
-  order: Order
   paused: boolean
   active: boolean
   compact: boolean
+  tour: boolean
   onLoad: (percent: number) => void
   onFailure: () => void
 }
@@ -44,19 +45,34 @@ const gazePath = new CatmullRomCurve3([
   v(0.002, display.y, display.z),
   v(0, display.y, display.z),
 ])
-const corners = [
-  [-1, 1],
-  [1, 1],
-  [1, -1],
-  [-1, -1],
-].map(([i, j]) => v((i * display.w) / 2, display.y + (j * display.h) / 2, display.z))
-function World({ motion, order, onLoad, onFailure, compact, url }: SceneProps & { url: string }) {
+function World({ motion, onLoad, onFailure, compact, tour, url }: SceneProps & { url: string }) {
   const { scene, animations } = useGLTF(url, false, false)
   const contextLost = useEffectEvent(onFailure)
   const avatar = useMemo(() => clone(scene), [scene])
   const { gl, size, invalidate } = useThree()
-  const screen = useRef<Mesh>(null),
-    clock = useRef(0)
+  const map = useMemo(() => monitorTexture(tour), [tour])
+  const screen = useRef({ width: 0, center: 0 })
+  useEffect(() => () => map.dispose(), [map])
+  useEffect(() => {
+    if (!tour) return
+    const stack = document.querySelector<HTMLElement>('#inicio #stack')!
+    const studio = document.getElementById('studio')!
+    const measure = () => {
+      const rect = stack.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      screen.current = {
+        width: rect.width,
+        center: rect.top - studio.getBoundingClientRect().top + rect.height / 2,
+      }
+      drawStack(map, stack)
+      invalidate()
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(stack)
+    observer.observe(studio)
+    return () => observer.disconnect()
+  }, [tour, map, invalidate])
+  const clock = useRef(0)
   const rig = useRef<ReturnType<typeof animator> | null>(null)
   const pointer = useRef({ x: 0, y: 0, over: false })
   useEffect(() => {
@@ -80,15 +96,8 @@ function World({ motion, order, onLoad, onFailure, compact, url }: SceneProps & 
       meshes.forEach((mesh) => (mesh.onAfterRender = () => {}))
     }
   }, [avatar, onLoad])
-  const layout = useRef({
-    top: 0,
-    left: 0,
-    width: 0,
-    height: 0,
-    board: document.getElementById('pedido'),
-  })
   const fine = useMemo(() => matchMedia('(pointer:fine)'), [])
-  const scratch = useMemo(() => ({ look: v(0, 0, 0), p: v(0, 0, 0) }), [])
+  const look = useMemo(() => v(0, 0, 0), [])
 
   useEffect(() => {
     rig.current = animator(avatar, animations)
@@ -119,26 +128,6 @@ function World({ motion, order, onLoad, onFailure, compact, url }: SceneProps & 
       delete state.requestFrame
     }
   }, [avatar, animations, gl, onLoad, invalidate, motion])
-  useEffect(() => {
-    const board = document.getElementById('pedido'),
-      project = document.getElementById('proyectos')
-    if (!board || !project) return
-    const measure = () => {
-      const rect = board.getBoundingClientRect()
-      layout.current = {
-        top: rect.top - project.getBoundingClientRect().top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-        board,
-      }
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(project)
-    observer.observe(board)
-    return () => observer.disconnect()
-  }, [size])
   useFrame(({ camera: cam }, delta) => {
     const camera = cam as PerspectiveCamera
     if (!rig.current) return
@@ -148,18 +137,21 @@ function World({ motion, order, onLoad, onFailure, compact, url }: SceneProps & 
     const { x, y, over } = pointer.current
     if (!m.paused) clock.current = rig.current.update(dt, m, x, y, over, fine.matches && !compact)
     const { width: w, height: h } = size
-    const { look, p } = scratch
     const t = m.travel
     cameraPath.getPoint(t, camera.position)
     gazePath.getPoint(t, look)
     const a = w / h
     const scale = compact ? Math.max(0.95, 0.902 / a) : MathUtils.clamp(1.5 / a, 1, 1.19)
-    camera.fov = MathUtils.lerp(35.7 * scale, 39, Math.min(1, t * 2))
-    const target = layout.current
-    const align = MathUtils.smoothstep(t, 0.7, 0.96)
-    if (align > 0 && target.width) {
-      const targetFov =
-        (2 * Math.atan((display.w * h) / (2 * (display.z - 0.27) * target.width)) * 180) / Math.PI
+    camera.fov = MathUtils.lerp(
+      35.7 * scale,
+      compact ? 39 * Math.max(1, 1.22 / a) : 39,
+      Math.min(1, t * 2),
+    )
+    const align = compact ? MathUtils.smoothstep(t, 0.5, 0.83) : MathUtils.smoothstep(t, 0.7, 0.96)
+    const width = tour ? screen.current.width : Math.min(w * 0.94, h * 1.65)
+    if (width && align) {
+      const distance = display.z - cameraPath.points.at(-1)!.z
+      const targetFov = MathUtils.radToDeg(2 * Math.atan((display.w * h) / (2 * distance * width)))
       camera.fov = MathUtils.lerp(camera.fov, targetFov, align)
     }
     camera.lookAt(look)
@@ -167,23 +159,15 @@ function World({ motion, order, onLoad, onFailure, compact, url }: SceneProps & 
       w,
       h,
       -(compact ? 0.105 : 0.243) * w * (1 - MathUtils.smoothstep(t, 0, 0.41)),
-      -align * (target.top + target.height / 2 - h / 2),
+      tour ? -align * (screen.current.center - h / 2) : 0,
       w,
       h,
     )
-    if (t > 0.89 && target.board) {
-      camera.updateMatrixWorld()
-      const path = corners.map((q) => {
-        p.copy(q).project(camera)
-        return (p.x + 1) * w * 0.5 - target.left + 'px ' + ((1 - p.y) * h * 0.5 - target.top) + 'px'
-      })
-      target.board.style.clipPath = m.handoff >= 0.995 ? 'none' : 'polygon(' + path.join(',') + ')'
-    }
   })
   return (
     <>
       <primitive object={avatar} dispose={null} />
-      <Studio order={order} clock={clock} screen={screen} />
+      <Studio clock={clock} map={map} />
     </>
   )
 }
