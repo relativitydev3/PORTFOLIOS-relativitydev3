@@ -1,0 +1,7 @@
+node_modules/
+dist/
+art/backups/
+*.blend[0-9]*
+.qa/
+.env*
+*.local
