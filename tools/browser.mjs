@@ -1,12 +1,22 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import { portfolio } from '../src/data/portfolio.ts'
 const base = process.env.BASE_URL ?? 'http://localhost:5173/'
 const dir = process.env.CAPTURES ?? 'docs/recorrido'
 await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const errors = []
 const ids = ['inicio', 'stack', 'experiencia', 'proyectos', 'contacto']
+const cv = await readFile(new URL('../public' + portfolio.cv, import.meta.url))
+assert.equal(cv.subarray(0, 5).toString(), '%PDF-')
+
+async function checkDownload(page, selector) {
+  const link = page.locator(selector).getByRole('link', { name: 'Descargar CV en PDF' })
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+  assert.equal(download.suggestedFilename(), portfolio.cv.split('/').at(-1))
+  assert(cv.equals(await readFile(await download.path())), 'La descarga debe conservar el PDF')
+}
 function watch(page) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -76,7 +86,10 @@ try {
     await page.goto(base)
     await page.locator('h1').waitFor()
     assert.equal(await page.locator('#proyectos + #contacto').count(), 1)
-    assert.equal(await page.locator('#inicio p a[href="https://menova-frontend.vercel.app/"]').count(), 1)
+    assert.equal(await page.locator('#inicio h1 ~ p').textContent(), portfolio.intro)
+    assert.doesNotMatch(await page.locator('#inicio').textContent(), /Menova/i)
+    const menova = portfolio.freelance.find((project) => project.title === 'Menova')
+    assert.equal(await page.locator(`#proyectos a[href="${menova.url}"]`).count(), 1)
     await page.evaluate(() => document.fonts.ready)
     if (!mode) {
       const pause = page.getByLabel('Pausar movimiento')
@@ -96,7 +109,7 @@ try {
       .boundingBox()
     assert(languages.y >= 0 && languages.y + languages.height < height)
     assert.deepEqual(
-      await page.locator('header a').evaluateAll((links) => links.map((a) => a.hash)),
+      await page.locator('header a[href^="#"]').evaluateAll((links) => links.map((a) => a.hash)),
       ids.map((id) => '#' + id),
     )
     assert.deepEqual(
@@ -148,12 +161,13 @@ try {
         assert(status.visible.every((o) => o === '1'))
       }
       await page.screenshot({ path: dir + '/' + key + '-' + id + '.png' })
+      if (id === 'inicio') await checkDownload(page, 'header')
       if (id === 'inicio' && width === 1440) {
         const distance = (await page.locator('#inicio').boundingBox()).height - height
         for (const [progress, frame] of [
           [0.2, 'perfil'],
           [0.39, 'hombro'],
-          [0.68, 'monitor'],
+          [0.54, 'monitor'],
           [0.9],
           [0.39],
           [0],
@@ -163,8 +177,8 @@ try {
           const panel = await page
             .locator('#stack')
             .evaluate((el) => ({ inert: el.inert, opacity: Number(getComputedStyle(el).opacity) }))
-          assert.equal(panel.inert, progress < 0.76)
-          assert.equal(panel.opacity, progress < 0.76 ? 0 : 1)
+          assert.equal(panel.inert, progress < 0.51)
+          assert.equal(panel.opacity, progress < 0.51 ? 0 : 1)
           if (frame) await page.screenshot({ path: dir + '/' + key + '-' + frame + '.png' })
         }
       }
@@ -180,33 +194,63 @@ try {
         )
       }
       if (id === 'stack') {
-        await page.keyboard.press('Tab')
-        assert(
-          await page
-            .locator('#stack>button')
-            .evaluate(
-              (el) =>
-                el === document.activeElement &&
-                el.matches(':focus-visible') &&
-                getComputedStyle(el).outlineStyle !== 'none',
-            ),
-        )
-        await page.keyboard.press('Enter')
-        await page.locator('dialog').waitFor()
-        await page.keyboard.press('Escape')
-        assert(await page.locator('#stack>button').evaluate((el) => el === document.activeElement))
+        assert.equal(await page.locator('#stack [data-page]').count(), 3)
+        assert.equal(await page.locator('#stack article').count(), portfolio.stack.length + portfolio.extra.length)
+        if (!mode) {
+          const distance = await page.evaluate(() => {
+            const story = document.querySelector('#inicio')
+            const track = document.querySelector('[data-stack-track]')
+            const el = story.contains(document.querySelector('#stack')) ? story : track
+            return el.offsetHeight - innerHeight
+          })
+          const start = await page.evaluate(() => {
+            const story = document.querySelector('#inicio')
+            const track = document.querySelector('[data-stack-track]')
+            return story.contains(document.querySelector('#stack'))
+              ? 0
+              : scrollY + track.getBoundingClientRect().top - 80
+          })
+          for (const [fraction, number] of [[0, 1], [0.5, 2], [0.95, 3], [0.5, 2], [0, 1]]) {
+            const tour = await page.locator('#inicio #stack').count()
+            const y = tour ? distance * (0.55 + 0.43 * fraction) : start + (distance + 80) * fraction
+            await page.evaluate((top) => window.scrollTo(0, top), y)
+            await page.waitForTimeout(400)
+            assert.equal(await page.locator('#stack [data-count]').textContent(), number + ' / 3')
+          }
+          if (width < 701) await page.locator('header button').click()
+          await page.locator('header a[href="#stack"]').click()
+          await page.waitForFunction(() => document.activeElement?.id === 'stack')
+        }
       }
       if (id === 'proyectos') {
-        assert.equal(
-          await page.locator('#proyectos a[href^="https:"][rel="noopener noreferrer"]:visible').count(),
-          3,
+        const projects = portfolio.freelance
+        assert.deepEqual(projects.slice(0, 3).map((project) => project.title), [
+          'American Labor Advantage', 'Kannabyte', 'Menova',
+        ])
+        assert.deepEqual(
+          await page
+            .locator('#proyectos a[href^="https:"][target="_blank"][rel="noopener noreferrer"]:visible')
+            .evaluateAll((links) => links.map((a) => a.href)),
+          projects.flatMap(({ url, code }) => [url, code]),
         )
         assert.equal(await page.locator('details[open]').count(), 0)
-        assert.equal(await page.locator('#proyectos article:visible').count(), 3)
+        assert.equal(await page.locator('#proyectos article:visible').count(), projects.length + 1)
         if (width >= 1000) {
-          const code = await page.locator('#proyectos a[href*="github.com"]').boundingBox()
+          const code = await page.locator('#proyectos a[href*="github.com"]').first().boundingBox()
           assert(code.y + code.height <= height)
         }
+      }
+      if (id === 'contacto') {
+        for (const [href, label] of [
+          ['mailto:relativitydev3@gmail.com', 'relativitydev3@gmail.com'],
+          ['tel:+573239428161', '+57 323 942 8161'],
+        ]) {
+          const link = page.locator(`#contacto a[href="${href}"]`)
+          assert.equal((await link.innerText()).trim(), label)
+          const box = await link.boundingBox()
+          assert(box.y > 0 && box.y + box.height <= height)
+        }
+        await checkDownload(page, '#contacto')
       }
     }
     for (const detail of await page.locator('details').all()) {

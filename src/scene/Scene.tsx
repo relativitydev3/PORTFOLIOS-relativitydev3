@@ -70,7 +70,12 @@ function World({ motion, onLoad, onFailure, compact, tour, url }: SceneProps & {
     const observer = new ResizeObserver(measure)
     observer.observe(stack)
     observer.observe(studio)
-    return () => observer.disconnect()
+    stack.addEventListener('stackpaint', measure)
+    measure()
+    return () => {
+      observer.disconnect()
+      stack.removeEventListener('stackpaint', measure)
+    }
   }, [tour, map, invalidate])
   const clock = useRef(0)
   const rig = useRef<ReturnType<typeof animator> | null>(null)

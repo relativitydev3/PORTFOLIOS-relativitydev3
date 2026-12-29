@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { portfolio as info } from './data/portfolio'
+import { portfolio as info, type FreelanceProject, type ProjectLinks } from './data/portfolio'
+import { CvDownload } from './CvDownload'
 import { Icon, Mark } from './Icon'
 import s from './Projects.module.css'
 function Tools({ tools }: { tools: string[] }) {
@@ -114,9 +115,29 @@ function Simulation() {
     </div>
   )
 }
-function Artwork({ pulse }: { pulse: boolean }) {
+function artworkPath(art: FreelanceProject['art'], i: number) {
+  switch (art) {
+    case 'pulse':
+      return `M-5 ${86 + i * 2.5} Q80 128 120 111 T175 110 L200 ${72 + i * 2} L229 ${169 + i}
+        L260 ${20 + i * 1.7} L291 ${153 + i * 1.7} L321 ${91 + i * 0.9} Q350 143 400 110 T540 ${109 + i * 2}`
+    case 'leaf':
+      return `M-10 ${245 - i * 6} C140 ${265 - i * 10} 153 ${-160 + i * 10} 324 ${111 + i * 5} S470 ${50 - i * 7} 560 ${25 + i * 6}`
+    case 'bridge':
+      return `M-8 ${220 - i * 4} L${135 + i * 2} ${30 + i * 2} Q260 ${300 - i * 8} ${385 - i * 2} ${30 + i * 2} L528 ${220 - i * 4}`
+    case 'rings':
+      return `M${270 + i * 4} 115 a${100 - i * 2} 88 0 1 1 0 -1 M${250 - i * 4} 115 a${100 - i * 2} 88 0 1 0 0 -1`
+    case 'flow':
+      return `M-10 ${45 + 5 * i} H${100 + 5 * i} C${270 + i * 4} ${45 + i * 5} ${220 - i * 4} ${190 - i * 5} ${320 + i * 5} ${190 - i * 5} H540`
+    case 'film':
+      return `M${-40 + i * 13} ${75 - i * 2} l175 ${-47 + i * 4} v130 l-175 ${47 - i * 4}z`
+    case 'menu':
+      return `M${65 + i * 5} ${35 + i * 2} H${455 - i * 5} V${195 - i * 2} H${65 + i * 5} Z`
+  }
+}
+
+function Artwork({ art }: { art: FreelanceProject['art'] }) {
   return (
-    <div className={s.art} data-art="">
+    <div className={s.art} data-art={art}>
       <svg
         preserveAspectRatio="none"
         viewBox="0 0 520 230"
@@ -129,12 +150,7 @@ function Artwork({ pulse }: { pulse: boolean }) {
             key={i}
             opacity={0.18 + i * 0.024}
             strokeWidth={1.25}
-            d={
-              pulse
-                ? `M-5 ${86 + i * 2.5} Q80 128 120 111 T175 110 L200 ${72 + i * 2} L229 ${169 + i}
- L260 ${20 + i * 1.7} L291 ${153 + i * 1.7} L321 ${91 + i * 0.9} Q350 143 400 110 T540 ${109 + i * 2}`
-                : `M-10 ${245 - i * 6} C140 ${265 - i * 10} 153 ${-160 + i * 10} 324 ${111 + i * 5} S470 ${50 - i * 7} 560 ${25 + i * 6}`
-            }
+            d={artworkPath(art, i)}
           />
         ))}
       </svg>
@@ -183,30 +199,47 @@ function Experience() {
   )
 }
 
+function ProjectActions({ project }: { project: ProjectLinks }) {
+  const { title, url, code, codePublic = true } = project
+  const codeLabel = codePublic ? 'Ver código' : 'GitHub (sin acceso público)'
+  return (
+    <>
+      <small>{new URL(url).hostname}</small>
+      <div className={s.projectLinks}>
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Visitar sitio de ${title}`}>
+          Visitar sitio <Icon name="out" size={17} />
+        </a>
+        <a
+          href={code}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={codePublic ? `Ver código de ${title} en GitHub` : `${codeLabel} de ${title}`}
+        >
+          <Icon name="github" size={17} />
+          {codeLabel}
+        </a>
+      </div>
+    </>
+  )
+}
+
 function Freelance() {
   const { market } = info
   return (
     <section id="proyectos" tabIndex={-1}>
       <h2>Proyectos freelance</h2>
       <div className={s.pair}>
-        {info.freelance.map((c, i) => (
+        {info.freelance.map((c) => (
           <article key={c.title}>
-            <Artwork pulse={!i} />
+            <Artwork art={c.art} />
             <span className={s.caption}>
-              {c.sector} · {c.year}
+              {c.sector}
+              {c.year && ` · ${c.year}`}
             </span>
             <h3>{c.title}</h3>
             <p>{c.text}</p>
             <Tools tools={c.tools} />
-            <small>{new URL(c.url).hostname}</small>
-            <a href={c.url} target="_blank" rel="noopener noreferrer">
-              Visitar {c.title} <Icon name="out" size={17} />
-            </a>
-            {c.code && (
-              <a href={c.code} target="_blank" rel="noopener noreferrer">
-                Ver código de {c.title} en GitHub <Icon name="github" size={17} />
-              </a>
-            )}
+            <ProjectActions project={c} />
           </article>
         ))}
       </div>
@@ -225,32 +258,32 @@ function Freelance() {
 }
 
 function Contact() {
-  const { email, whatsapp, cv } = info
-  const links = [
-    ['LinkedIn', info.linkedin],
-    ['GitHub', info.github],
-    ['Correo', email && 'mailto:' + email],
-    ['WhatsApp', whatsapp],
-    ['Hoja de vida', cv],
-  ]
-
+  const { email, phone } = info
   return (
     <footer id="contacto" tabIndex={-1}>
       <h2>
         ¿Hablamos de tu proyecto o de una <em>oportunidad laboral?</em>
       </h2>
-      <div>
-        {links
-          .filter(([, href]) => href)
-          .map(([name, href]) => (
-            <a href={href} key={name} target="_blank" rel="noopener noreferrer">
-              {name} <Icon name="out" />
-            </a>
-          ))}
+      <div className={s.contact}>
+        <a href={`mailto:${email}`}>
+          <Icon name="mail" /> {email}
+        </a>
+        <a href={`tel:${phone.replaceAll(' ', '')}`}>
+          <Icon name="phone" /> {phone}
+        </a>
+        <CvDownload />
       </div>
       <div className={s.foot}>
         <Mark />
         {info.fullName}
+        <nav aria-label="Perfiles profesionales">
+          <a href={info.linkedin} target="_blank" rel="noopener noreferrer">
+            LinkedIn <Icon name="out" size={16} />
+          </a>
+          <a href={info.github} target="_blank" rel="noopener noreferrer">
+            GitHub <Icon name="out" size={16} />
+          </a>
+        </nav>
         <a href="#inicio" aria-label="Volver al inicio">
           <Icon name="up" />
         </a>

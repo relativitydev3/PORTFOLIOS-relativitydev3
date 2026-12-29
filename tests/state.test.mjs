@@ -4,7 +4,9 @@ import { portfolio } from '../src/data/portfolio.ts'
 import { visualMode } from '../src/state.ts'
 
 test('Menova apunta directamente a su página pública', () => {
-  assert.equal(portfolio.menova.url, 'https://menova-frontend.vercel.app/')
+  const menova = portfolio.freelance.find((project) => project.title === 'Menova')
+  assert.equal(menova.url, 'https://menova-frontend.vercel.app/')
+  assert.equal(menova.code, 'https://github.com/relativitydev3/Menova')
 })
 test('La preferencia de movimiento y WebGL2 tienen prioridad sobre el tamaño', () => {
   for (const reduced of [true, false])

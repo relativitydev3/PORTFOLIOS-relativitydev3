@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Abre [localhost:5173](http://localhost:5173/). El portafolio funciona sin credenciales. El enlace a Menova abre el sitio público en una pestaña nueva. La ruta [#proyectos](http://localhost:5173/#proyectos) lleva a ASISTMED y Kannabyte. Menova se enlaza en la [portada](http://localhost:5173/#inicio).
+Abre [localhost:5173](http://localhost:5173/). El portafolio funciona sin credenciales. En [Proyectos](http://localhost:5173/#proyectos) aparecen seis sitios freelance, el análisis de mercados con IA y Menova como producto propio. La cabecera y [Hablemos](http://localhost:5173/#contacto) permiten descargar el CV.
 
 Para generar y servir la versión de producción, detén Vite o usa otra terminal.
 
@@ -31,15 +31,18 @@ La salida estática queda en `dist/` para servir desde la raíz del dominio. No 
 
 La identidad, los destinos, los proyectos, la experiencia, las capacidades y los datos de ejemplo están en [src/data/portfolio.ts](src/data/portfolio.ts). Actualiza también los metadatos de [index.html](index.html) si cambia la identidad. Al definir un dominio público configura `og:image` con la URL completa de la vista previa.
 
-- **Menova.** El nombre en la presentación abre la dirección definida en `menova.url`.
-- **Freelance.** [ASISTMED](https://asistmedmedicinaasistida.com/), su [repositorio](https://github.com/relativitydev3/ASISTMED) y [Kannabyte](https://kannabyte.com/) respondieron HTTP 200 en Chromium. Las vistas previas son ilustraciones SVG originales. Las direcciones y las tecnologías se editan en `freelance`.
+El monitor presenta `stack` y `extra` en tres páginas. El scroll cambia la página en ambos sentidos. Con movimiento reducido se muestran todas las páginas en el flujo normal.
+
+- La ficha de [Menova](https://menova-frontend.vercel.app/) está en `freelance`, junto a los demás proyectos. [El repositorio](https://github.com/relativitydev3/Menova) devolvió HTTP 404 sin sesión. El campo `codePublic` controla el aviso de acceso.
+- Las direcciones de cada sitio y repositorio, las tecnologías y la descripción se editan en `freelance`. Las seis ilustraciones SVG se generan en [Projects.tsx](src/Projects.tsx) según el campo `art`.
 - **Voz.** El registro de Guarne es ficticio. El botón permite alternar entre la transcripción y los campos. La cifra de más de 200 llamadas diarias procede del dato histórico aportado para el CV. Para ocultarla cambia `voice.showVolume` a `false`. No se inician llamadas.
 - **Mercados.** La serie, el umbral y el último valor son ficticios. El ejemplo ilustra una señal que falla al compararla con el siguiente dato. No opera con dinero real.
-- **Contacto.** `email` recibe una dirección sin el prefijo mailto, `whatsapp` un enlace completo y `cv` una URL pública o ruta a un PDF colocado en `public/`. Los tres están vacíos y sus acciones están ocultas. [Menova](https://menova-frontend.vercel.app/) y [GitHub](https://github.com/relativitydev3) respondieron HTTP 200 y mostraron títulos coherentes. [LinkedIn](https://www.linkedin.com/in/johandev3/) devolvió HTTP 999 a la comprobación automatizada. Se conserva la URL proporcionada, pendiente de validación manual.
+- En «Hablemos», `email` y `phone` generan enlaces de correo y llamada. El teléfono del sitio se configura por separado del que aparece en el CV.
+- Para actualizar la descarga, reemplaza [public/Johan-Rojas-CV.pdf](public/Johan-Rojas-CV.pdf). Si cambia el nombre del archivo, ajusta también `cv`. Al publicar el sitio, el PDF completo quedará disponible para cualquier visitante.
 
 ## Escena, animación y accesibilidad
 
-[App.tsx](src/App.tsx) monta una única instancia de Lenis en escritorio y la sincroniza con el ticker de GSAP. La sección usa posición sticky durante 2,2 alturas de ventana. ScrollTrigger controla el progreso, la mezcla y el recorrido reversible. El texto y los enlaces son HTML. [Scene.tsx](src/scene/Scene.tsx) se importa aparte y utiliza un único Canvas de React Three Fiber con Suspense y límites de error.
+[App.tsx](src/App.tsx) monta una única instancia de Lenis en escritorio y la sincroniza con el ticker de GSAP. La sección usa posición sticky durante 4,5 alturas de ventana. ScrollTrigger controla el recorrido y el cambio de página reversible. En pantallas estrechas se fija un panel de lectura durante el cambio de páginas. [Scene.tsx](src/scene/Scene.tsx) se importa aparte y utiliza un único Canvas de React Three Fiber con Suspense y límites de error.
 
 - La carga mide fases reales. Empieza en 0 %, presenta la imagen al 25 %, comprueba el GLB al 55 %, configura el rig al 80 % y llega al 100 % con el primer render. Con caché pueden omitirse pasos visibles. No se bloquea el scroll. **Saltar intro**, un fallo o cinco segundos de espera en la portada activan la vista estática.
 - La portada coloca el avatar a la derecha desde 1000 px de ancho con una relación de aspecto mínima de 6:5. Si quedan menos de 560 px de alto, conserva ese encuadre y deja el stack en el flujo normal. En pantallas estrechas el personaje va debajo del texto. El DPR se limita a 1 en compacto y 1,5 en escritorio. Con movimiento reducido o sin WebGL2 se muestra [studio.webp](public/studio.webp). Si la imagen falla, se utiliza la [ilustración SVG](public/studio.svg).
@@ -102,10 +105,10 @@ El desplazamiento pasa del [perfil](docs/recorrido/1440-perfil.png) al [plano so
 | 1440 × 900 | [Inicio](docs/recorrido/1440-inicio.png) · [Stack](docs/recorrido/1440-stack.png) · [Experiencia](docs/recorrido/1440-experiencia.png) · [Freelance](docs/recorrido/1440-proyectos.png) · [Contacto](docs/recorrido/1440-contacto.png) |
 | 1366 × 768 | [Stack](docs/recorrido/1366-stack.png) · [Enlaces de los proyectos](docs/recorrido/1366-proyectos.png) |
 | 768 × 1024 | [Inicio](docs/recorrido/768-inicio.png) · [Experiencia](docs/recorrido/768-experiencia.png) |
-| 390 × 844 | [Lenguajes](docs/recorrido/390-inicio.png) · [Freelance](docs/recorrido/390-proyectos.png) |
+| 390 × 844 | [Lenguajes](docs/recorrido/390-inicio.png) · [Freelance](docs/recorrido/390-proyectos.png) · [Contacto](docs/recorrido/390-contacto.png) |
 | Vista estática | [Movimiento reducido](docs/recorrido/reduce-inicio.png) · [Sin WebGL2](docs/recorrido/fallback-inicio.png) |
 
-Las pruebas de Chromium comprueban el orden de los enlaces, el foco tras navegar, el historial, la recarga en `#proyectos`, los detalles opcionales, el encuadre del stack al acercar y alejar la cámara y los errores de consola. Los tamaños son ventanas emuladas.
+Las pruebas de Chromium comprueban el orden de los enlaces, el foco tras navegar, el historial, la recarga en `#proyectos`, los detalles opcionales, el encuadre del stack al acercar y alejar la cámara y los errores de consola. También validan los destinos de los proyectos, el correo y el teléfono, y comparan las dos descargas con el archivo local byte por byte. Los tamaños son ventanas emuladas.
 
 ## Tamaños, procedencia y licencias
 
@@ -114,9 +117,10 @@ Las pruebas de Chromium comprueban el orden de los enlaces, el foco tras navegar
 | GLB sin compresión adicional | 3 210 604 bytes |
 | Fuente .blend | 1 425 184 bytes |
 | Vista previa WebP de 1440 × 900 | 85 558 bytes |
-| JavaScript inicial | 384,11 kB, 129,25 kB gzip |
-| JavaScript 3D diferido | 1 014,66 kB, 271,37 kB gzip |
-| CSS | 16,95 kB, 4,75 kB gzip |
+| CV en PDF, bajo demanda | 335 970 bytes |
+| JavaScript inicial | 386,55 kB, 130,17 kB gzip |
+| JavaScript 3D diferido | 1 014,65 kB, 271,36 kB gzip |
+| CSS | 18,17 kB, 5,05 kB gzip |
 
 La textura del paisaje se genera localmente a 1536 × 768 para cubrir la ventana panorámica sin repetir edificios. La pantalla usa 2048 × 1024 en el recorrido de escritorio y 1024 × 512 en la vista compacta y las sombras 128 × 128. No hay texturas, modelos, iconos ni fuentes descargados de terceros. El monograma, los dibujos, el personaje, los escenarios y los datos ficticios se crearon para este repositorio. El contenido profesional procede del encargo de Johan. No se añade una licencia de redistribución para la identidad y los recursos propios.
 

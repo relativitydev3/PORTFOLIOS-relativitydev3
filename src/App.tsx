@@ -7,6 +7,7 @@ import 'lenis/dist/lenis.css'
 import { portfolio as p } from './data/portfolio'
 import { desktop, tourMedia, visualMode, type Motion } from './state'
 import { Boundary } from './Boundary'
+import { CvDownload } from './CvDownload'
 import { Mark, Icon } from './Icon'
 import Projects from './Projects'
 import s from './App.module.css'
@@ -76,6 +77,7 @@ function Navigation({ scrolled }: { scrolled: boolean }) {
         <a href="#contacto">
           Hablemos <Icon name="out" size={16} />
         </a>
+        <CvDownload />
       </div>
     </header>
   )
@@ -89,34 +91,61 @@ function Languages() {
   )
 }
 function Stack() {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const pages = [
+    p.stack,
+    p.extra.slice(0, 5).map(([name, tools]) => [name, tools, '']),
+    p.extra.slice(5).map(([name, tools]) => [name, tools, '']),
+  ]
   return (
     <section id="stack" className={s.stack} tabIndex={-1}>
       <h2>Mi stack</h2>
       <Languages />
-      {p.stack.map(([name, tools, example]) => (
-        <article key={name}>
-          <strong>{name}</strong>
-          <div>
-            <b>{tools}</b>
-            <p>{example}</p>
+      <div className={s.pages}>
+        {pages.map((rows, page) => (
+          <div key={page} className={s.page} data-page={page}>
+            {rows.map(([name, tools, example]) => (
+              <article key={name}>
+                <strong>{name}</strong>
+                <div>
+                  <b>{tools}</b>
+                  {example && <p>{example}</p>}
+                </div>
+              </article>
+            ))}
           </div>
-        </article>
-      ))}
-      <button onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
-        Ver más herramientas <Icon name="out" size={16} />
-      </button>
-      <dialog data-lenis-prevent="" ref={dialog} aria-label="Más herramientas">
-        <h3>Más herramientas</h3>
-        {p.extra.map(([area, tools]) => (
-          <p key={area}>
-            <strong>{area}</strong> · {tools}
-          </p>
         ))}
-        <button onClick={() => dialog.current?.close()}>Cerrar</button>
-      </dialog>
+      </div>
+      <span className={s.pageCount} data-count="" aria-hidden="true">1 / {pages.length}</span>
     </section>
   )
+}
+function paintPages(stack: HTMLElement, progress: number) {
+  const pages = Array.from(stack.querySelectorAll<HTMLElement>('[data-page]'))
+  const count = stack.querySelector<HTMLElement>('[data-count]')!
+  const position = Math.max(0, Math.min(pages.length - 0.0001, progress * pages.length))
+  const current = Math.floor(position)
+  const fraction = position - current
+  const fade = current === 0 ? 1 : Math.min(1, fraction / 0.18)
+  const out = current === pages.length - 1 ? 1 : Math.min(1, (1 - fraction) / 0.18)
+  const opacity = Math.min(fade, out)
+  const label = `${current + 1} / ${pages.length}`
+  if (count.textContent === label && pages[current].style.opacity === String(opacity)) return
+  pages.forEach((page, i) => {
+    page.style.opacity = i === current ? String(opacity) : '0'
+    page.style.transform = i === current ? `translateY(${(1 - opacity) * 8}px)` : ''
+    page.setAttribute('aria-hidden', String(i !== current))
+  })
+  count.textContent = label
+  stack.dispatchEvent(new Event('stackpaint'))
+}
+function resetPages(stack: HTMLElement) {
+  stack.querySelectorAll<HTMLElement>('[data-page]').forEach((page) => {
+    page.style.opacity = ''
+    page.style.transform = ''
+    page.removeAttribute('aria-hidden')
+  })
+  const count = stack.querySelector<HTMLElement>('[data-count]')!
+  count.textContent = `1 / ${stack.querySelectorAll('[data-page]').length}`
 }
 export default function App() {
   const root = useRef<HTMLDivElement>(null),
@@ -165,11 +194,16 @@ export default function App() {
   const anchor = useCallback((id: string) => {
     const el = document.getElementById(id)
     if (!el) return
-    if (smooth.current) {
-      const target =
-        id === 'stack' && story.current ? Math.floor(story.current.offsetHeight - innerHeight) : el
-      smooth.current.scrollTo(target, { immediate: true, force: true })
-    } else el.scrollIntoView({ behavior: 'instant' })
+    const track = el.closest<HTMLElement>('[data-stack-track]')
+    const target =
+      id === 'stack' && story.current?.contains(el)
+        ? Math.floor((story.current.offsetHeight - innerHeight) * 0.54)
+        : track?.classList.contains(s.paged)
+          ? track
+          : el
+    if (smooth.current) smooth.current.scrollTo(target, { immediate: true, force: true })
+    else if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'instant' })
+    else target.scrollIntoView({ behavior: 'instant' })
     ScrollTrigger.update()
     lastJump.current = { id, y: window.scrollY }
     el.focus({ preventScroll: true })
@@ -257,16 +291,18 @@ export default function App() {
           gsap.ticker.add(tick)
           const copy = parent.querySelector<HTMLElement>('.' + s.copy)!
           const controls = parent.querySelector<HTMLElement>('.' + s.bottom)!
-          const rows = stack.querySelectorAll('article')
+          let lastPosition = -1
           const paint = () => {
             const p = m.progress
             if (m.paused) m.requestFrame?.()
             parent.style.setProperty('--exit', String(Math.min(1, p / 0.14)))
             parent.style.setProperty('--veil', String(Math.max(0, 1 - p / 0.34)))
             copy.inert = controls.inert = p > 0.14
-            stack.inert = p < 0.76
-            const current = Math.min(rows.length - 1, Math.floor(((p - 0.8) / 0.2) * rows.length))
-            rows.forEach((row, i) => row.classList.toggle(s.highlight, i === current))
+            stack.inert = p < 0.51
+            const position = Math.max(0, Math.min(1, (p - 0.55) / 0.43))
+            if (position === lastPosition) return
+            lastPosition = position
+            paintPages(stack, position)
           }
           paint()
           gsap
@@ -283,16 +319,15 @@ export default function App() {
               },
             })
             .to(m, { progress: 1, duration: 1 }, 0)
-            .to(m, { travel: 1, duration: 0.72 }, 0.035)
+            .to(m, { travel: 1, duration: 0.48 }, 0.025)
             // Al llegar de frente, el HTML interactivo ocupa la pantalla del monitor.
-            .fromTo(stack, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.035 }, 0.755)
+            .fromTo(stack, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.035 }, 0.505)
           const line = trigger.querySelector('svg.' + s.bridge + ' path')!
-          const row = stack.querySelector<HTMLElement>('article:last-of-type')!
           const axis = parent.querySelector<HTMLElement>('[data-axis]')!
           const connect = () => {
             const end = axis.getBoundingClientRect()
-            const x = row.getBoundingClientRect().right
-            const y = stack.offsetTop + row.offsetTop + row.offsetHeight - innerHeight - 1
+            const x = stack.getBoundingClientRect().right
+            const y = stack.offsetTop + stack.offsetHeight - innerHeight - 1
             const stop = end.top - trigger.getBoundingClientRect().bottom
             line.setAttribute(
               'd',
@@ -323,8 +358,26 @@ export default function App() {
             lenis.destroy()
             smooth.current = null
             copy.inert = controls.inert = stack.inert = false
+            resetPages(stack)
             parent.style.removeProperty('--exit')
             parent.style.removeProperty('--veil')
+          }
+        })
+      if (!tour && live)
+        mm.add('(min-height: 620px) and (prefers-reduced-motion: no-preference)', () => {
+          const track = document.querySelector<HTMLElement>('[data-stack-track]')!
+          track.classList.add(s.paged)
+          const trigger = ScrollTrigger.create({
+            trigger: track,
+            start: 'top 80px',
+            end: 'bottom bottom',
+            onUpdate: (self) => paintPages(stack, self.progress),
+          })
+          paintPages(stack, trigger.progress)
+          return () => {
+            trigger.kill()
+            track.classList.remove(s.paged)
+            resetPages(stack)
           }
         })
       if (live)
@@ -398,7 +451,7 @@ export default function App() {
               ease: 'none',
               scrollTrigger: {
                 trigger: el,
-                start: i ? 'top 95%' : 'top 100%',
+                start: i % 2 ? 'top 95%' : 'top 100%',
                 end: 'top 65%',
                 scrub: true,
               },
@@ -483,13 +536,7 @@ export default function App() {
                   <span>.</span>
                 </h1>
                 <div className={s.role}>{p.role}</div>
-                <p>
-                  {p.intro} También fundé{' '}
-                  <a href={p.menova.url} target="_blank" rel="noopener noreferrer">
-                    {p.menova.title}
-                  </a>
-                  , {p.menova.description}.
-                </p>
+                <p>{p.intro}</p>
                 <Languages />
                 <div className={s.actions}>
                   <a href="#stack">
@@ -538,7 +585,7 @@ export default function App() {
             </svg>
           )}
         </section>
-        {!tour && <Stack />}
+        {!tour && <div data-stack-track=""><Stack /></div>}
         <Projects />
       </main>
     </div>

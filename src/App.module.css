@@ -153,6 +153,22 @@ svg {
   color: var(--blue);
   font-weight: 600;
 }
+.social a[download] {
+  border: 1px solid #f2f2ff4d;
+  color: var(--text);
+  border-radius: 30px;
+  padding: 0 16px;
+  gap: 4px;
+  font-size: 15px;
+  background: #090b1066;
+}
+.social a[download] svg {
+  margin-left: 6px;
+}
+.social a[download]:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
 .menu {
   display: none;
 }
@@ -166,7 +182,7 @@ svg {
   min-height: 100svh;
 }
 .tour .story {
-  height: 320svh;
+  height: 550svh;
 }
 .stage {
   height: 100svh;
@@ -285,14 +301,6 @@ h1 span,
   color: #c2c6cf;
   text-wrap: pretty;
 }
-.copy p a {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-.copy p a:hover {
-  color: var(--text);
-}
 .actions {
   display: flex;
   gap: 15px;
@@ -399,7 +407,7 @@ h1 span,
   }
   .copy p {
     margin: 16px auto 22px;
-    max-width: 25em;
+    max-width: 31em;
   }
   .actions {
     justify-content: center;
@@ -421,7 +429,8 @@ h1 span,
     object-position: 90% 50%;
   }
   .bottom {
-    bottom: 22px;
+    top: max(540px, 100svh - 66px);
+    bottom: auto;
   }
   .guide {
     visibility: hidden;
@@ -430,6 +439,11 @@ h1 span,
     position: absolute;
     right: var(--gutter);
     white-space: nowrap;
+  }
+}
+@media (701px <= width < 840px) {
+  .header nav {
+    left: 45%;
   }
 }
 @media (max-width: 700px) {
@@ -469,6 +483,9 @@ h1 span,
   .grid {
     text-align: left;
     padding-top: 96px;
+  }
+  .bottom {
+    top: max(460px, 100svh - 66px);
   }
   .copy {
     padding: 5px;
@@ -581,31 +598,11 @@ h1 span,
 .stack .highlight {
   border-color: var(--blue);
 }
-.stack button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--blue);
-  padding: 18px 0 6px;
+.page + .page {
+  margin-top: 22px;
 }
-.stack dialog {
-  overscroll-behavior: contain;
-  margin: auto;
-  background: #121924;
-  color: var(--text);
-  border: 1px solid #495970;
-  border-radius: 20px;
-  padding: 32px;
-  max-width: 90vw;
-}
-html:has(dialog[open]) {
-  overflow: hidden;
-}
-.stack dialog::backdrop {
-  background: #030509ca;
-}
-.stack dialog p {
-  margin: 16px 0;
+.pageCount {
+  display: none;
 }
 .tour .stack {
   --panel: min(90vw, calc(200svh - 304px), 1440px);
@@ -616,7 +613,7 @@ html:has(dialog[open]) {
   margin: 0 auto;
   padding: calc(var(--panel) * 0.025) calc(var(--panel) * 0.04);
   display: grid;
-  grid-template-rows: auto auto repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(0, 1fr);
   container-type: inline-size;
   visibility: hidden;
   background: #101924;
@@ -629,15 +626,83 @@ html:has(dialog[open]) {
   font-size: clamp(14px, 1.6cqw, 22px);
   line-height: 1.35;
 }
-.tour .stack > button {
+.tour .pageCount {
+  display: block;
   position: absolute;
   top: 2.7cqw;
   right: 4cqw;
   font-size: clamp(14px, 1.48cqw, 19px);
+  color: var(--blue);
   padding: 0.95cqw 0;
 }
-.tour .stack > button:hover {
-  color: white;
+.tour .pages {
+  position: relative;
+}
+.tour .page {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  opacity: 0;
+}
+.tour .page:first-child {
+  opacity: 1;
+}
+.paged {
+  height: 330svh;
+  position: relative;
+}
+.paged .stack {
+  position: sticky;
+  top: 80px;
+  height: calc(100svh - 96px);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: clamp(16px, 3vw, 36px);
+  border: 1px solid #34445b;
+  border-radius: 16px;
+  background: #101924;
+}
+.paged .pages {
+  position: relative;
+}
+.paged .page {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  opacity: 0;
+}
+.paged .page:first-child {
+  opacity: 1;
+}
+.paged .page:not(:first-child) {
+  grid-template-rows: repeat(4, minmax(0, 0.85fr)) minmax(0, 1.6fr);
+}
+.paged .pageCount {
+  display: block;
+  position: absolute;
+  top: clamp(20px, 4vw, 42px);
+  right: clamp(16px, 3vw, 36px);
+  font-size: 14px;
+  color: var(--blue);
+}
+.paged .stack article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 0;
+  font-size: clamp(13px, 2vw, 18px);
+  line-height: 1.25;
+}
+.paged .stack article p {
+  font-size: clamp(12px, 1.8vw, 16px);
+  margin-top: 3px;
+}
+.paged .stack article strong {
+  margin-bottom: 3px;
 }
 .tour .stack article {
   grid-template-columns: minmax(125px, 20%) 1fr;
@@ -662,6 +727,18 @@ html:has(dialog[open]) {
   }
   .stack article {
     grid-template-columns: 30% 1fr;
+  }
+}
+@media (701px <= width < 1080px), (max-width: 440px) {
+  .social a[download] span {
+    display: none;
+  }
+  .social a[download] {
+    padding: 0 11px;
+    gap: 0;
+  }
+  .social {
+    gap: 10px;
   }
 }
 @media (max-width: 700px) {

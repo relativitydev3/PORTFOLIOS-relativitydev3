@@ -17,7 +17,7 @@ export function monitorTexture(tour: boolean) {
   })
 }
 
-// Reproduce el texto del HTML en el plano 3D, únicamente al cambiar el tamaño.
+// Reproduce el texto del HTML en el plano 3D al cambiar el tamaño o la pestaña.
 // Así la cabeza y las manos ocultan el monitor de forma natural durante el giro.
 export function drawStack(texture: CanvasTexture, stack: HTMLElement) {
   const bounds = stack.getBoundingClientRect()
@@ -27,8 +27,10 @@ export function drawStack(texture: CanvasTexture, stack: HTMLElement) {
   c.fillRect(0, 0, bounds.width, bounds.height)
   c.translate(-bounds.x, -bounds.y)
   const range = document.createRange()
-  for (const element of stack.querySelectorAll('h2, div, strong, article, b, p, button')) {
-    if (element.closest('dialog')) continue
+  for (const element of stack.querySelectorAll('h2, div, strong, article, b, p, span')) {
+    const page = element.closest<HTMLElement>('[data-page]')
+    c.globalAlpha = page ? Number(getComputedStyle(page).opacity) : 1
+    if (!c.globalAlpha) continue
     const style = getComputedStyle(element)
     const rect = element.getBoundingClientRect()
     if (element.tagName === 'ARTICLE') {
@@ -52,15 +54,6 @@ export function drawStack(texture: CanvasTexture, stack: HTMLElement) {
       )
     }
   }
-  const icon = stack.querySelector('button svg')
-  const arrow = icon?.querySelector('path')?.getAttribute('d')
-  if (icon && arrow) {
-    const r = icon.getBoundingClientRect()
-    c.translate(r.left, r.top)
-    c.scale(r.width / 24, r.height / 24)
-    c.strokeStyle = getComputedStyle(icon).color
-    c.lineWidth = 1.8
-    c.stroke(new Path2D(arrow))
-  }
+  c.globalAlpha = 1
   texture.needsUpdate = true
 }
