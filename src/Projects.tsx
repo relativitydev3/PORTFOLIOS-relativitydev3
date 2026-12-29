@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Boundary } from './Boundary'
 import { portfolio as info, type FreelanceProject, type ProjectLinks } from './data/portfolio'
 import { CvDownload } from './CvDownload'
 import { Icon, Mark } from './Icon'
@@ -257,7 +258,60 @@ function Freelance() {
   )
 }
 
-function Contact() {
+// React Bits Ballpit, inspirado en Kevin Levron. Licencia en vendor/ballpit.
+const Ballpit = lazy(() => import('./vendor/ballpit/Ballpit.jsx'))
+
+function ContactAnimation() {
+  const area = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNear(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '250px' })
+    observer.observe(area.current!)
+    return () => observer.disconnect()
+  }, [])
+
+  if (failed) return null
+  return (
+    <div ref={area} className={s.ballpit} data-contact-ballpit="" aria-hidden="true">
+      {near && (
+        <Boundary fail={() => setFailed(true)}>
+          <Suspense fallback={null}>
+            <Ballpit
+              count={200}
+              colors={['#18181b', '#ff5b2e']}
+              material="gloss"
+              gravity={0}
+              drift={0.4}
+              followCursor
+              grab
+              clickEffect="burst"
+              minSize={0.5}
+              maxSize={1}
+              friction={0.9975}
+              wallBounce={0.95}
+              bounce={0.85}
+              depth={2}
+              cursorSize={1}
+              lightColor="#ffffff"
+              lightIntensity={1}
+              exposure={1}
+              shadows={0.6}
+              intro
+            />
+          </Suspense>
+        </Boundary>
+      )}
+    </div>
+  )
+}
+
+function Contact({ animate }: { animate: boolean }) {
   const { email, phone } = info
   return (
     <footer id="contacto" tabIndex={-1}>
@@ -273,6 +327,7 @@ function Contact() {
         </a>
         <CvDownload />
       </div>
+      {animate && <ContactAnimation />}
       <div className={s.foot}>
         <Mark />
         {info.fullName}
@@ -292,12 +347,12 @@ function Contact() {
   )
 }
 
-export default function Projects() {
+export default function Projects({ animateContact }: { animateContact: boolean }) {
   return (
     <div className={s.content}>
       <Experience />
       <Freelance />
-      <Contact />
+      <Contact animate={animateContact} />
     </div>
   )
 }

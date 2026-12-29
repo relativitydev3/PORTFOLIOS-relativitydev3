@@ -586,7 +586,7 @@ export default function App() {
           )}
         </section>
         {!tour && <div data-stack-track=""><Stack /></div>}
-        <Projects />
+        <Projects animateContact={live && !paused} />
       </main>
     </div>
   )
