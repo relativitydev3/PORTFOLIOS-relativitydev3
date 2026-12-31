@@ -2,7 +2,7 @@ import type { CanvasTexture } from 'three'
 import { portfolio } from '../data/portfolio'
 import { paint } from './materials'
 
-// En móvil el detalle se lee en el flujo normal, justo debajo del estudio.
+// El resumen horizontal acompaña el giro hasta que se abre el panel de lectura móvil.
 export function monitorTexture(tour: boolean) {
   return paint(tour ? 2048 : 1024, tour ? 1024 : 512, (c) => {
     c.fillStyle = '#101924'

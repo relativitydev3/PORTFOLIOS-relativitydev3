@@ -5,7 +5,7 @@ import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { portfolio as p } from './data/portfolio'
-import { desktop, tourMedia, visualMode, type Motion } from './state'
+import { desktop, mobileMedia, tourMedia, visualMode, type Motion } from './state'
 import { Boundary } from './Boundary'
 import { CvDownload } from './CvDownload'
 import { Mark, Icon } from './Icon'
@@ -81,7 +81,8 @@ function initialMode() {
     hasWebGL = !!ctx
     ctx?.getExtension('WEBGL_lose_context')?.loseContext()
   }
-  return visualMode(reduced, !!hasWebGL, matchMedia(desktop).matches, matchMedia(tourMedia).matches)
+  const mode = visualMode(reduced, !!hasWebGL, matchMedia(desktop).matches, matchMedia(tourMedia).matches)
+  return mode === 'compact' && matchMedia(mobileMedia).matches ? 'mobile' : mode
 }
 function Navigation({ scrolled }: { scrolled: boolean }) {
   const [open, toggle] = useState(false)
@@ -207,7 +208,8 @@ function resetPages(stack: HTMLElement) {
 }
 export default function App() {
   const root = useRef<HTMLDivElement>(null),
-    story = useRef<HTMLElement>(null)
+    story = useRef<HTMLElement>(null),
+    stageRef = useRef<HTMLDivElement>(null)
   const smooth = useRef<Lenis | null>(null)
   const motion = useRef<Motion>({
     progress: 0,
@@ -246,7 +248,8 @@ export default function App() {
     switchMode('static')
   }, [switchMode])
   const onLoad = useCallback((n: number) => load((old) => Math.max(old, n)), [])
-  const tour = mode === 'tour',
+  const mobile = mode === 'mobile',
+    tour = mode === 'tour' || mobile,
     live = mode !== 'static',
     ready = percent === 100
   const anchor = useCallback((id: string) => {
@@ -255,7 +258,7 @@ export default function App() {
     const track = el.closest<HTMLElement>('[data-stack-track]')
     const target =
       id === 'stack' && story.current?.contains(el)
-        ? Math.floor((story.current.offsetHeight - innerHeight) * 0.54)
+        ? Math.floor((story.current.offsetHeight - (mobile ? stageRef.current!.offsetHeight : innerHeight)) * 0.54)
         : track?.classList.contains(s.paged)
           ? track
           : el
@@ -265,9 +268,9 @@ export default function App() {
     ScrollTrigger.update()
     lastJump.current = { id, y: window.scrollY }
     el.focus({ preventScroll: true })
-  }, [])
+  }, [mobile])
   useEffect(() => {
-    const queries = [desktop, tourMedia, reduce].map((query) => matchMedia(query))
+    const queries = [desktop, tourMedia, mobileMedia, reduce].map((query) => matchMedia(query))
     function update() {
       if (!failed.current) switchMode(initialMode())
     }
@@ -283,12 +286,21 @@ export default function App() {
     function back() {
       anchor(location.hash.slice(1) || 'inicio')
     }
+    let lastDistance = 0
+    let lastY = 0
     function position() {
+      // Al girar el teléfono, conservar el plano o la pestaña que estaba a la vista.
+      const distance = mobile ? story.current!.offsetHeight - stageRef.current!.offsetHeight : 0
+      if (lastDistance && lastDistance !== distance && lastY > 0 && lastY < lastDistance) {
+        window.scrollTo({ top: distance * lastY / lastDistance, behavior: 'instant' })
+      }
+      lastDistance = distance
       const y = window.scrollY
-      scroll(y > (tour ? window.innerHeight * 0.68 : 50))
+      lastY = y
+      scroll(y > (tour && !mobile ? window.innerHeight * 0.68 : 50))
       const rect = document.getElementById('studio')!.getBoundingClientRect()
       const world = document.getElementById('world')!
-      const showing = rect.bottom > 0 && rect.top < innerHeight
+      const showing = rect.bottom > 0 && rect.top < innerHeight && (!mobile || y < distance * 0.54)
       world.style.visibility = showing ? 'visible' : 'hidden'
       world.style.height = rect.height + 'px'
       world.style.transform = 'translateY(' + rect.top + 'px)'
@@ -325,7 +337,7 @@ export default function App() {
       document.removeEventListener('click', jump)
       window.removeEventListener('popstate', back)
     }
-  }, [tour, anchor, switchMode])
+  }, [tour, mobile, anchor, switchMode])
   useEffect(() => {
     if (!live || ready || !active) return
     const timeout = setTimeout(fail, 5000)
@@ -341,13 +353,14 @@ export default function App() {
       Object.assign(m, { progress: 0, travel: 0 })
       const mm = gsap.matchMedia()
       if (tour)
-        mm.add(tourMedia, () => {
-          const lenis = new Lenis({ autoRaf: false, anchors: false })
+        mm.add(mobile ? mobileMedia : tourMedia, () => {
+          const stage = stageRef.current!
+          const lenis = mobile ? null : new Lenis({ autoRaf: false, anchors: false })
           smooth.current = lenis
-          const tick = (seconds: number) => lenis.raf(seconds * 1000)
+          const tick = (seconds: number) => lenis?.raf(seconds * 1000)
           const sync = () => ScrollTrigger.update()
-          lenis.on('scroll', sync)
-          gsap.ticker.add(tick)
+          lenis?.on('scroll', sync)
+          if (lenis) gsap.ticker.add(tick)
           const copy = parent.querySelector<HTMLElement>('.' + s.copy)!
           const controls = parent.querySelector<HTMLElement>('.' + s.bottom)!
           let lastPosition = -1
@@ -355,7 +368,11 @@ export default function App() {
             const p = m.progress
             if (m.paused) m.requestFrame?.()
             parent.style.setProperty('--exit', String(Math.min(1, p / 0.14)))
-            parent.style.setProperty('--veil', String(Math.max(0, 1 - p / 0.34)))
+            parent.style.setProperty('--veil', String(Math.max(0, 1 - p / (mobile ? 0.16 : 0.34))))
+            if (mobile) {
+              const open = Math.max(0, Math.min(1, (p - 0.42) / 0.12))
+              parent.style.setProperty('--open', String(open * open * (3 - 2 * open)))
+            }
             copy.inert = controls.inert = p > 0.14
             stack.inert = p < 0.51
             const position = Math.max(0, Math.min(1, (p - 0.55) / 0.43))
@@ -372,27 +389,34 @@ export default function App() {
                 onRefresh: paint,
                 trigger,
                 start: 'top top',
-                end: 'bottom bottom',
+                end: mobile ? () => '+=' + (trigger.offsetHeight - stage.offsetHeight) : 'bottom bottom',
                 scrub: true,
                 invalidateOnRefresh: true,
               },
             })
             .to(m, { progress: 1, duration: 1 }, 0)
-            .to(m, { travel: 1, duration: 0.48 }, 0.025)
+            .to(m, { travel: 1, duration: mobile ? 0.39 : 0.48 }, 0.025)
             // Al llegar de frente, el HTML interactivo ocupa la pantalla del monitor.
-            .fromTo(stack, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.035 }, 0.505)
+            .fromTo(
+              stack,
+              { autoAlpha: 0 },
+              { autoAlpha: 1, duration: mobile ? 0.018 : 0.035 },
+              mobile ? 0.42 : 0.505,
+            )
           const line = trigger.querySelector('svg.' + s.bridge + ' path')!
           const axis = parent.querySelector<HTMLElement>('[data-axis]')!
           const connect = () => {
             const end = axis.getBoundingClientRect()
             const x = stack.getBoundingClientRect().right
-            const y = stack.offsetTop + stack.offsetHeight - innerHeight - 1
+            const y = stack.offsetTop + stack.offsetHeight - (mobile ? stage.offsetHeight + 14 : innerHeight) - 1
             const stop = end.top - trigger.getBoundingClientRect().bottom
+            const radius = mobile ? 14 : 25
+            const turnY = stop - radius
             line.setAttribute(
               'd',
-              `M ${x - 1} ${y} V ${stop - 60}
-              Q ${x} ${stop - 25} ${x - 35} ${stop - 25} H ${end.left + 26}
-              Q ${end.left + 1} ${stop - 25} ${end.left + 1} ${stop}`,
+              `M ${x - 1} ${y} V ${turnY - 35}
+              Q ${x} ${turnY} ${x - 35} ${turnY} H ${end.left + 1 + radius}
+              Q ${end.left + 1} ${turnY} ${end.left + 1} ${stop}`,
             )
           }
           connect()
@@ -404,7 +428,7 @@ export default function App() {
               ease: 'none',
               scrollTrigger: {
                 trigger: '#experiencia',
-                start: 'top bottom',
+                start: mobile ? () => 'top ' + stage.offsetHeight + 'px' : 'top bottom',
                 endTrigger: timeline,
                 end: `top ${drawAt}`,
                 scrub: true,
@@ -414,13 +438,14 @@ export default function App() {
           )
           return () => {
             gsap.ticker.remove(tick)
-            lenis.off('scroll', sync)
-            lenis.destroy()
+            lenis?.off('scroll', sync)
+            lenis?.destroy()
             smooth.current = null
             copy.inert = controls.inert = stack.inert = false
             resetPages(stack)
             parent.style.removeProperty('--exit')
             parent.style.removeProperty('--veil')
+            parent.style.removeProperty('--open')
           }
         })
       if (!tour && live)
@@ -531,7 +556,7 @@ export default function App() {
     if (ready) ScrollTrigger.refresh()
   }, [ready])
   return (
-    <div ref={root} className={s.app + ' ' + (tour ? s.tour : '')}>
+    <div ref={root} className={s.app + ' ' + (mobile ? s.mobile : tour ? s.tour : '')}>
       <a className={s.skip} href="#stack">
         Saltar al contenido
       </a>
@@ -553,7 +578,7 @@ export default function App() {
                 <Suspense fallback={null}>
                   <Scene
                     paused={paused}
-                    compact={mode === 'compact'}
+                    compact={mode === 'compact' || mobile}
                     tour={tour}
                     active={active}
                     motion={motion}
@@ -566,10 +591,10 @@ export default function App() {
           )}
         </div>
         <section id="inicio" tabIndex={-1} className={s.story} ref={story}>
-          <div className={s.stage}>
+          <div className={s.stage} ref={stageRef}>
             <div id="studio" className={s.slot} />
             <div className={s.grid}>
-              <div className={s.copy}>
+              <div className={s.copy} data-intro="">
                 <div className={s.location}>
                   <Icon name="pin" size={17} />
                   {p.city}

@@ -72,6 +72,8 @@ try {
     const page = await browser.newPage({
       viewport: { width, height },
       deviceScaleFactor,
+      isMobile: width === 390,
+      hasTouch: width === 390,
       reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference',
     })
     page.setDefaultTimeout(30000)
@@ -162,11 +164,13 @@ try {
       }
       await page.screenshot({ path: dir + '/' + key + '-' + id + '.png' })
       if (id === 'inicio') await checkDownload(page, 'header')
-      if (id === 'inicio' && width === 1440) {
+      if (id === 'inicio' && (width === 1440 || (width === 390 && !mode))) {
         const distance = (await page.locator('#inicio').boundingBox()).height - height
+        assert.equal(await page.locator('#inicio #stack').count(), 1)
+        assert.equal(await page.locator('[data-stack-track]').count(), 0)
         for (const [progress, frame] of [
-          [0.2, 'perfil'],
-          [0.39, 'hombro'],
+          [width === 390 ? 0.09 : 0.2, 'perfil'],
+          [width === 390 ? 0.22 : 0.39, 'hombro'],
           [0.54, 'monitor'],
           [0.9],
           [0.39],
@@ -179,6 +183,10 @@ try {
             .evaluate((el) => ({ inert: el.inert, opacity: Number(getComputedStyle(el).opacity) }))
           assert.equal(panel.inert, progress < 0.51)
           assert.equal(panel.opacity, progress < 0.51 ? 0 : 1)
+          if (width === 390) {
+            assert.equal((await page.locator('#studio').boundingBox()).y, 0)
+            assert.equal(await page.locator('#inicio svg path[pathLength]').count(), 1)
+          }
           if (frame) await page.screenshot({ path: dir + '/' + key + '-' + frame + '.png' })
         }
       }
@@ -216,6 +224,12 @@ try {
             await page.evaluate((top) => window.scrollTo(0, top), y)
             await page.waitForTimeout(400)
             assert.equal(await page.locator('#stack [data-count]').textContent(), number + ' / 3')
+            if (width === 390) {
+              const pageFits = await page.locator('#stack [aria-hidden="false"][data-page]').evaluate((tab) =>
+                tab.lastElementChild.getBoundingClientRect().bottom <= tab.getBoundingClientRect().bottom + 1,
+              )
+              assert(pageFits, 'Todas las tecnologías deben caber en el monitor móvil')
+            }
           }
           if (width < 701) await page.locator('header button').click()
           await page.locator('header a[href="#stack"]').click()

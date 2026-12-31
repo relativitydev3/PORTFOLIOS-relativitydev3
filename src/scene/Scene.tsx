@@ -50,33 +50,37 @@ function World({ motion, onLoad, onFailure, compact, tour, url }: SceneProps & {
   const contextLost = useEffectEvent(onFailure)
   const avatar = useMemo(() => clone(scene), [scene])
   const { gl, size, invalidate } = useThree()
-  const map = useMemo(() => monitorTexture(tour), [tour])
-  const screen = useRef({ width: 0, center: 0 })
+  const mobile = tour && compact
+  const map = useMemo(() => monitorTexture(tour && !mobile), [tour, mobile])
+  const screen = useRef({ width: 0, center: 0, introBottom: 0 })
   useEffect(() => () => map.dispose(), [map])
   useEffect(() => {
     if (!tour) return
     const stack = document.querySelector<HTMLElement>('#inicio #stack')!
     const studio = document.getElementById('studio')!
+    const intro = document.querySelector<HTMLElement>('[data-intro]')!
     const measure = () => {
       const rect = stack.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       screen.current = {
-        width: rect.width,
+        width: mobile ? Math.min(rect.width, rect.height * 2) : rect.width,
         center: rect.top - studio.getBoundingClientRect().top + rect.height / 2,
+        introBottom: mobile ? intro.offsetTop + intro.offsetHeight : 0,
       }
-      drawStack(map, stack)
+      if (!mobile) drawStack(map, stack)
       invalidate()
     }
     const observer = new ResizeObserver(measure)
     observer.observe(stack)
     observer.observe(studio)
-    stack.addEventListener('stackpaint', measure)
+    if (mobile) observer.observe(intro)
+    else stack.addEventListener('stackpaint', measure)
     measure()
     return () => {
       observer.disconnect()
       stack.removeEventListener('stackpaint', measure)
     }
-  }, [tour, map, invalidate])
+  }, [tour, mobile, map, invalidate])
   const clock = useRef(0)
   const rig = useRef<ReturnType<typeof animator> | null>(null)
   const pointer = useRef({ x: 0, y: 0, over: false })
@@ -154,6 +158,21 @@ function World({ motion, onLoad, onFailure, compact, tour, url }: SceneProps & {
     )
     const align = compact ? MathUtils.smoothstep(t, 0.5, 0.83) : MathUtils.smoothstep(t, 0.7, 0.96)
     const width = tour ? screen.current.width : Math.min(w * 0.94, h * 1.65)
+    let offsetX = compact ? 0.105 : 0.243
+    let offsetY = tour ? -align * (screen.current.center - h / 2) : 0
+    if (mobile) {
+      // Mantener el encuadre horizontal al pasar del retrato al plano sobre el hombro.
+      const intro = screen.current.introBottom
+      const landscape = h < 540 && w > h
+      const turn = MathUtils.smoothstep(t, 0, 0.42)
+      const room = landscape ? h : Math.max(h * 0.28, h - intro)
+      const span = MathUtils.lerp(Math.min(w, room * 1.1), Math.min(w, h * 1.55), turn)
+      const fov = MathUtils.lerp(32, 49, turn)
+      camera.fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * h / span))
+      offsetX = landscape ? 0.24 : 0.08
+      const start = landscape ? h * 0.56 : (intro + h) / 2
+      offsetY = h / 2 - MathUtils.lerp(start, screen.current.center, turn)
+    }
     if (width && align) {
       const distance = display.z - cameraPath.points.at(-1)!.z
       const targetFov = MathUtils.radToDeg(2 * Math.atan((display.w * h) / (2 * distance * width)))
@@ -163,8 +182,8 @@ function World({ motion, onLoad, onFailure, compact, tour, url }: SceneProps & {
     camera.setViewOffset(
       w,
       h,
-      -(compact ? 0.105 : 0.243) * w * (1 - MathUtils.smoothstep(t, 0, 0.41)),
-      tour ? -align * (screen.current.center - h / 2) : 0,
+      -offsetX * w * (1 - MathUtils.smoothstep(t, 0, 0.41)),
+      offsetY,
       w,
       h,
     )

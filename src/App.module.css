@@ -653,7 +653,7 @@ h1 span,
   height: 330svh;
   position: relative;
 }
-.paged .stack {
+:is(.paged, .mobile) .stack {
   position: sticky;
   top: 80px;
   height: calc(100svh - 96px);
@@ -664,10 +664,10 @@ h1 span,
   border-radius: 16px;
   background: #101924;
 }
-.paged .pages {
+:is(.paged, .mobile) .pages {
   position: relative;
 }
-.paged .page {
+:is(.paged, .mobile) .page {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -675,13 +675,13 @@ h1 span,
   grid-template-rows: repeat(5, minmax(0, 1fr));
   opacity: 0;
 }
-.paged .page:first-child {
+:is(.paged, .mobile) .page:first-child {
   opacity: 1;
 }
-.paged .page:not(:first-child) {
+:is(.paged, .mobile) .page:not(:first-child) {
   grid-template-rows: repeat(4, minmax(0, 0.85fr)) minmax(0, 1.6fr);
 }
-.paged .pageCount {
+:is(.paged, .mobile) .pageCount {
   display: block;
   position: absolute;
   top: clamp(20px, 4vw, 42px);
@@ -689,7 +689,7 @@ h1 span,
   font-size: 14px;
   color: var(--blue);
 }
-.paged .stack article {
+:is(.paged, .mobile) .stack article {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -697,11 +697,11 @@ h1 span,
   font-size: clamp(13px, 2vw, 18px);
   line-height: 1.25;
 }
-.paged .stack article p {
+:is(.paged, .mobile) .stack article p {
   font-size: clamp(12px, 1.8vw, 16px);
   margin-top: 3px;
 }
-.paged .stack article strong {
+:is(.paged, .mobile) .stack article strong {
   margin-bottom: 3px;
 }
 .tour .stack article {
@@ -767,6 +767,206 @@ h1 span,
   }
 }
 
+.mobile {
+  --open: 0;
+  --top: 84px;
+}
+.mobile .story {
+  height: 550svh;
+  overflow-anchor: none;
+}
+.mobile .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 0;
+}
+.mobile .slot {
+  position: absolute;
+  margin: 0;
+  height: 100%;
+}
+.mobile .copy {
+  clip-path: none;
+  opacity: calc(1 - var(--exit));
+  transform: translateY(calc(-12svh * var(--exit)));
+}
+.mobile .scene:before {
+  background: linear-gradient(#090b10 15%, #090b10f5 39%, #090b10d9 48%, transparent 67%);
+}
+.mobile .scene:after {
+  background: var(--ink);
+  opacity: calc(var(--open) * 2.5);
+}
+.mobile .bottom {
+  top: auto;
+  bottom: 14px;
+}
+.mobile .stack {
+  --panel: min(94vw, 740px);
+  --panel-height: calc(100svh - var(--top) - 24px);
+  --crop: calc(max(0px, var(--panel-height) / 2 - var(--panel) / 4) * (1 - var(--open)));
+  --side: calc(max(0px, var(--panel) / 2 - var(--panel-height)) * (1 - var(--open)));
+  position: absolute;
+  top: calc(var(--top) + 8px);
+  left: 50%;
+  translate: -50% 0;
+  width: var(--panel);
+  height: var(--panel-height);
+  margin: 0;
+  padding: clamp(14px, 4vw, 28px);
+  visibility: hidden;
+  text-align: left;
+  clip-path: inset(var(--crop) var(--side) round 14px);
+  border-color: #50698a;
+}
+.mobile .stack > * {
+  translate: 0 var(--crop);
+  opacity: calc((var(--open) - 0.06) * 7);
+}
+.mobile .stack h2 {
+  translate: var(--side) var(--crop);
+  opacity: calc((var(--open) - 0.06) * 32);
+  font-size: clamp(30px, 8vw, 42px);
+}
+.mobile .pageCount {
+  translate: calc(-1 * var(--side)) var(--crop);
+}
+.mobile .page article {
+  opacity: calc((var(--open) - var(--reveal, 0.18)) * 6);
+}
+.mobile .page article:nth-child(2) { --reveal: 0.33; }
+.mobile .page article:nth-child(3) { --reveal: 0.49; }
+.mobile .page article:nth-child(4) { --reveal: 0.65; }
+.mobile .page article:nth-child(5) { --reveal: 0.82; }
+.mobile .stack .languages {
+  margin: 10px 0;
+  line-height: 1.35;
+  font-size: clamp(13px, 3.6vw, 16px);
+}
+.mobile .page {
+  grid-template-rows: repeat(5, minmax(min-content, 1fr));
+}
+.mobile .page:not(:first-child) {
+  grid-template-rows: repeat(4, minmax(min-content, 1fr)) minmax(min-content, 1.5fr);
+}
+.mobile .stack article {
+  font-size: clamp(13px, min(3.85vw, 1.86svh), 18px);
+  line-height: 1.28;
+}
+.mobile .stack article p {
+  font-size: clamp(12px, min(3.6vw, 1.7svh), 16px);
+}
+@media (max-width: 700px) {
+  .mobile {
+    --top: 72px;
+  }
+}
+@media (max-height: 740px) {
+  .mobile .grid {
+    padding-top: calc(var(--top) + 5px);
+  }
+  .mobile h1 {
+    font-size: clamp(36px, 7svh, 48px);
+    margin-top: 6px;
+  }
+  .mobile .copy p {
+    margin: 8px auto 12px;
+    line-height: 1.35;
+  }
+  .mobile .copy .languages {
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+  .mobile .stack {
+    padding: 12px;
+  }
+  .mobile .stack .languages {
+    margin: 6px 0;
+  }
+  .mobile .stack .languages strong {
+    display: inline;
+    margin-right: 8px;
+  }
+  .mobile .stack article {
+    line-height: 1.18;
+  }
+}
+@media (max-height: 620px) {
+  .mobile .copy .languages {
+    display: none;
+  }
+  .mobile .stack {
+    padding: 9px 11px;
+  }
+  .mobile .stack .languages {
+    margin: 3px 0;
+    font-size: 12px;
+  }
+  .mobile .stack h2 {
+    font-size: 26px;
+  }
+  .mobile .stack article {
+    padding: 2px 0;
+  }
+  .mobile .pageCount {
+    top: 10px;
+  }
+}
+@media (height < 540px) and (orientation: landscape) {
+  .mobile {
+    --top: 56px;
+  }
+  .mobile .header {
+    height: var(--top);
+  }
+  .mobile .header nav.open {
+    top: var(--top);
+  }
+  .mobile .copy {
+    width: min(55%, 380px);
+    text-align: left;
+  }
+  .mobile .role {
+    font-size: 21px;
+  }
+  .mobile .copy p {
+    font-size: 14px;
+  }
+  .mobile .actions a {
+    font-size: 13px;
+    height: 42px;
+    gap: 6px;
+    padding: 0 11px;
+  }
+  .mobile .scene:before {
+    background: linear-gradient(90deg, #090b10 20%, #090b10ee 44%, transparent 75%);
+  }
+  .mobile .stack {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mobile .stack .languages {
+    position: absolute;
+    top: 12px;
+    left: 22%;
+  }
+  .mobile .stack article {
+    display: grid;
+    grid-template-columns: 20% 1fr;
+    align-items: center;
+  }
+  .mobile .stack article strong,
+  .mobile .stack article p {
+    margin: 0;
+  }
+}
+@media (height < 360px) and (orientation: landscape) {
+  .mobile .stack article {
+    font-size: 12px;
+    line-height: 1.12;
+    padding: 1px 0;
+  }
+}
 .bridge {
   position: absolute;
   top: 100%;
