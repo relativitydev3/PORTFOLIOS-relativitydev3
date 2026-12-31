@@ -131,7 +131,7 @@ export const portfolio = {
   github: 'https://github.com/relativitydev3',
   linkedin: 'https://www.linkedin.com/in/johandev3/',
   email: 'relativitydev3@gmail.com',
-  phone: '+57 323 942 8161',
+  phone: '+57 324 196 8938',
   cv: '/Johan-Rojas-CV.pdf',
   voice: {
     showVolume: true,

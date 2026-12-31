@@ -243,7 +243,7 @@ try {
       if (id === 'contacto') {
         for (const [href, label] of [
           ['mailto:relativitydev3@gmail.com', 'relativitydev3@gmail.com'],
-          ['tel:+573239428161', '+57 323 942 8161'],
+          ['tel:+573241968938', '+57 324 196 8938'],
         ]) {
           const link = page.locator(`#contacto a[href="${href}"]`)
           assert.equal((await link.innerText()).trim(), label)
