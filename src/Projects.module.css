@@ -221,8 +221,7 @@
   position: relative;
   padding: 12px 0 44px;
 }
-.job:before {
-  content: '';
+.marker {
   width: 12px;
   height: 12px;
   background: var(--blue);
@@ -230,6 +229,10 @@
   position: absolute;
   left: calc(31% - 5px);
   top: 24px;
+}
+.job details:focus-within {
+  opacity: 1 !important;
+  transform: none !important;
 }
 .job aside {
   padding-right: 12%;
@@ -253,53 +256,177 @@
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 54px 5%;
+  gap: clamp(20px, 2.3vw, 34px);
 }
-.pair article {
+.card {
   display: flex;
   flex-direction: column;
-}
-.pair .tools {
-  margin-top: auto;
-}
-.art {
+  background: #0f131b;
+  border: 1px solid #ffffff1f;
+  border-radius: 20px;
   overflow: hidden;
-  border-radius: 16px;
-  color: #6ae4d3;
-  background: #0e2a2b;
-  margin-bottom: 26px;
-  clip-path: inset(0);
+  transition: border-color 240ms, box-shadow 240ms;
 }
-.art[data-art='leaf'] {
-  background: #1b2c20;
-  color: #b1de85;
+.card:hover,
+.card:focus-within {
+  border-color: #8ec5ff88;
+  box-shadow: 0 6px 32px #397dd11c;
 }
-.art[data-art='bridge'] {
-  background: #331e24;
-  color: #ff9485;
+.preview {
+  --accent: #30435c;
+  position: relative;
+  aspect-ratio: 1.76;
+  overflow: hidden;
+  perspective: 950px;
+  background: radial-gradient(ellipse at 26% 0%, var(--accent), #10141c 105%);
 }
-.art[data-art='rings'] {
-  background: #2c241b;
-  color: #f3c979;
+.preview[data-preview='american-labor'] { --accent: #633237; }
+.preview[data-preview='kannabyte'] { --accent: #364e32; }
+.preview[data-preview='menova'] { --accent: #76402a; }
+.preview[data-preview='asistmed'] { --accent: #265283; }
+.preview[data-preview='oasis'] { --accent: #56412e; }
+.preview[data-preview='kamila'] { --accent: #59362e; }
+.devices {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
 }
-.art[data-art='flow'] {
-  background: #171e39;
-  color: #939efa;
+.desktop,
+.phone {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid #ffffff45;
+  box-shadow: 0 12px 24px #0007;
+  background: #171a22;
 }
-.art[data-art='film'] {
-  background: #2c1a33;
-  color: #f5a5e1;
+.desktop {
+  width: 78%;
+  left: 5%;
+  top: 50%;
+  translate: 0 -50%;
+  border-radius: 2.4% / 3.8%;
 }
-.art[data-art='menu'] {
-  background: #182439;
-  color: #8ec5ff;
+.browserBar {
+  display: flex;
+  align-items: center;
+  gap: 0.8%;
+  padding-left: 3%;
+  aspect-ratio: 26;
+  background: linear-gradient(#2d3039, #22252d);
 }
-.art svg {
-  width: 100%;
+.browserBar i {
+  width: 1.3%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #b1bccb;
+}
+.phone {
+  width: 19%;
+  right: 5%;
+  bottom: 4%;
+  padding: 0.65%;
+  border-radius: 16% / 8%;
+  background: #101114;
+  box-shadow: 0 5px 14px #0009, 0 0 0 1px #111;
+}
+.devices img {
   display: block;
+  width: 100%;
+  height: auto;
 }
-.pair small {
-  margin: 20px 0 0;
+.phone img {
+  border-radius: 14% / 7%;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .desktop,
+  .phone {
+    transform: rotateY(var(--turn, 0deg)) rotateX(var(--tilt, 0deg)) translateZ(var(--lift, 0px));
+    transition: transform 250ms ease-out;
+  }
+  .preview:hover .desktop {
+    --lift: 18px;
+  }
+  .preview:hover .phone {
+    --lift: 42px;
+  }
+}
+.cardBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 1.8vw, 26px);
+}
+.card .caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.number {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.number::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.pair .card h3 {
+  font-size: clamp(24px, 2.2vw, 32px);
+  margin: 0;
+  line-height: 1.15;
+}
+.pair .card p {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 10px 0 16px;
+}
+.card .tools {
+  margin-top: auto;
+  gap: 6px;
+  font: 500 13px/1.3 'Segoe UI', sans-serif;
+  color: #d3dce9;
+}
+.card li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff08;
+  border: 1px solid #ffffff18;
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+.card li img {
+  filter: brightness(0) invert(90%);
+}
+.projectLinks {
+  margin-top: 20px;
+  gap: 4px 22px;
+  font-size: 15px;
+}
+.projectLinks a:first-child {
+  background: var(--blue);
+  color: #091322;
+  padding: 12px 19px;
+  border-radius: 99px;
+}
+.projectLinks a:first-child:hover {
+  background: #bedfff;
+}
+@media (min-width: 781px) {
+  .card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .card:last-child:nth-child(odd) .preview {
+    width: 100%;
+  }
 }
 .market {
   border-top: 1px solid #ffffff30;
@@ -316,11 +443,21 @@
   .content h2 {
     margin-bottom: 30px;
   }
-  .art svg {
-    height: 23vh;
+  .preview {
+    max-height: max(200px, 36svh);
   }
-  .pair small {
-    margin-top: 12px;
+  .devices {
+    max-width: max(352px, 63.36svh);
+    margin-inline: auto;
+  }
+  .cardBody {
+    padding: 16px 20px;
+  }
+  .projectLinks {
+    margin-top: 14px;
+  }
+  .pair .card h3 {
+    font-size: 27px;
   }
 }
 @media (min-width: 1000px) and (height < 750px) {
@@ -338,8 +475,8 @@
     font-size: clamp(16px, 2.45svh, 18px);
     margin: 10px 0 16px;
   }
-  .art {
-    margin-bottom: 18px;
+  .pair .card p {
+    margin: 8px 0 12px;
   }
   .caption {
     margin-bottom: 10px;
@@ -371,12 +508,12 @@
     display: block;
   }
   .pair article + article {
-    margin-top: 46px;
+    margin-top: 26px;
   }
   .timeline > i {
     left: 0;
   }
-  .job:before {
+  .marker {
     left: -5px;
     top: 17px;
   }

@@ -8,7 +8,7 @@ export type ProjectLinks = {
 export type FreelanceProject = ProjectLinks & {
   sector: string
   year?: number
-  art: 'pulse' | 'leaf' | 'bridge' | 'rings' | 'flow' | 'film' | 'menu'
+  preview: string
   text: string
   tools: string[]
 }
@@ -62,16 +62,16 @@ export const portfolio = {
   freelance: [
     {
       title: 'American Labor Advantage',
-      art: 'bridge',
+      preview: 'american-labor',
       sector: 'Reclutamiento',
-      text: 'Creé dos recorridos en el sitio de la agencia, uno para empresas que buscan personal y otro para quienes quieren postularse a un empleo.',
+      text: 'Creé dos recorridos para la agencia. Las empresas solicitan personal y los candidatos se postulan a un empleo.',
       tools: ['React', 'TypeScript', 'Three.js', 'GSAP'],
       url: 'https://americanlaboradvantage.vercel.app/',
       code: 'https://github.com/relativitydev3/americanlaboradvantage',
     },
     {
       title: 'Kannabyte',
-      art: 'leaf',
+      preview: 'kannabyte',
       sector: 'Sitio corporativo',
       year: 2026,
       text: 'Construí la web corporativa de Kannabyte para explicar las etapas de producción de cannabis medicinal en Colombia.',
@@ -81,10 +81,10 @@ export const portfolio = {
     },
     {
       title: 'Menova',
-      art: 'menu',
-      sector: 'Producto propio · Fundador y desarrollador',
+      preview: 'menova',
+      sector: 'Producto propio',
       year: 2026,
-      text: 'Construí el menú digital, el panel del restaurante y la API que los conecta. Cuando alguien hace un pedido o llama al mesero desde la mesa, el equipo recibe el aviso en tiempo real.',
+      text: 'Fundé Menova y desarrollé el menú QR, el panel y la API que envía los pedidos y las llamadas al mesero en tiempo real.',
       tools: ['Next.js', 'TypeScript', 'NestJS', 'PostgreSQL', 'Prisma', 'Socket.IO'],
       url: 'https://menova-frontend.vercel.app/',
       code: 'https://github.com/relativitydev3/Menova',
@@ -92,7 +92,7 @@ export const portfolio = {
     },
     {
       title: 'ASISTMED',
-      art: 'pulse',
+      preview: 'asistmed',
       sector: 'Salud a domicilio',
       year: 2026,
       text: 'Desarrollé un sitio donde las familias pueden consultar servicios de enfermería a domicilio, revisar la cobertura y solicitar atención.',
@@ -102,7 +102,7 @@ export const portfolio = {
     },
     {
       title: 'Oasis Piercing',
-      art: 'rings',
+      preview: 'oasis',
       sector: 'Comercio electrónico',
       text: 'Desarrollé una tienda de joyería corporal donde puedes filtrar piezas por categoría, armar el carrito y enviar el pedido por WhatsApp.',
       tools: ['Node.js', 'Express', 'PostgreSQL', 'EJS'],
@@ -111,7 +111,7 @@ export const portfolio = {
     },
     {
       title: 'SiteFlowCol',
-      art: 'flow',
+      preview: 'siteflow',
       sector: 'Servicios web',
       text: 'Construí un sitio en tres idiomas para que los clientes comparen planes de diseño, alojamiento y mantenimiento web y soliciten una cotización.',
       tools: ['HTML', 'CSS', 'JavaScript', 'GSAP'],
@@ -120,7 +120,7 @@ export const portfolio = {
     },
     {
       title: 'Maria Camila Alzate',
-      art: 'film',
+      preview: 'kamila',
       sector: 'Portafolio audiovisual',
       text: 'Creé un portafolio para que la productora presente una selección de sus videos y los visitantes puedan explorar su archivo de trabajos.',
       tools: ['Next.js', 'TypeScript', 'Tailwind CSS', 'GSAP'],

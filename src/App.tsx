@@ -15,6 +15,64 @@ import s from './App.module.css'
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 const Scene = lazy(() => import('./scene/Scene'))
 const reduce = '(prefers-reduced-motion: reduce)'
+// El trazo del monitor, el eje y cada punto se encuentran a la misma altura.
+const drawAt = '79%'
+const visibleAt = '62%'
+
+function animateExperience(timeline: HTMLElement) {
+  gsap.from(timeline.querySelector('[data-axis]'), {
+    scaleY: 0,
+    transformOrigin: 'top',
+    ease: 'none',
+    scrollTrigger: {
+      trigger: timeline,
+      start: `top ${drawAt}`,
+      end: `bottom ${drawAt}`,
+      scrub: true,
+    },
+  })
+
+  timeline.querySelectorAll('article').forEach((job) => {
+    const marker = job.querySelector('[data-marker]')!
+    const enter = { opacity: 0, scale: 0.94, y: 20, transformOrigin: 'left top', ease: 'power2.out' }
+    gsap
+      .timeline({
+        scrollTrigger: {
+          trigger: marker,
+          start: `center ${drawAt}`,
+          end: `center ${visibleAt}`,
+          scrub: true,
+        },
+      })
+      .fromTo(
+        marker,
+        { scale: 0, opacity: 0 },
+        {
+          scale: 1.35,
+          opacity: 1,
+          boxShadow: '0 0 0 5px #8ec5ff30, 0 0 18px #8ec5ffcc',
+          duration: 0.3,
+          ease: 'power2.out',
+        },
+      )
+      .to(marker, { scale: 1, boxShadow: '0 0 0 0px #8ec5ff00, 0 0 8px #8ec5ff55', duration: 0.7 })
+      .from(job.querySelectorAll('aside, [data-job]'), { ...enter, duration: 1 }, 0)
+
+    job.querySelectorAll('[data-body] > *').forEach((block) => {
+      gsap.from(block, {
+        ...enter,
+        scale: 0.975,
+        scrollTrigger: {
+          trigger: block,
+          start: `top ${drawAt}`,
+          end: `top ${visibleAt}`,
+          scrub: true,
+        },
+      })
+    })
+  })
+}
+
 let hasWebGL: boolean | undefined
 function initialMode() {
   const reduced = matchMedia(reduce).matches
@@ -279,6 +337,7 @@ export default function App() {
         trigger = story.current!,
         m = motion.current
       const stack = document.getElementById('stack')!
+      const timeline = parent.querySelector<HTMLElement>('[data-timeline]')!
       Object.assign(m, { progress: 0, travel: 0 })
       const mm = gsap.matchMedia()
       if (tour)
@@ -339,14 +398,15 @@ export default function App() {
           connect()
           gsap.fromTo(
             line,
-            { strokeDashoffset: 1 },
+            { attr: { 'stroke-dashoffset': 1 } },
             {
-              strokeDashoffset: 0,
+              attr: { 'stroke-dashoffset': 0 },
               ease: 'none',
               scrollTrigger: {
                 trigger: '#experiencia',
                 start: 'top bottom',
-                end: 'top 52%',
+                endTrigger: timeline,
+                end: `top ${drawAt}`,
                 scrub: true,
                 onRefresh: connect,
               },
@@ -415,59 +475,42 @@ export default function App() {
             )
           }
           if (!tour) reveal('#stack article', 12, 'top 99%')
-          reveal('[data-job]', 12, 'top 99%')
-          reveal('[data-body]', 16, 'top 95%')
+          animateExperience(timeline)
           reveal('#proyectos h2', 16, 'top 99%')
-          gsap.from('[data-axis]', {
-            scaleY: 0,
-            transformOrigin: 'top',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '[data-axis]',
-              start: 'top bottom',
-              end: 'bottom 55%',
-              scrub: true,
-            },
-          })
-          parent.querySelectorAll('[data-art] svg').forEach((el) =>
-            gsap.fromTo(
-              el,
-              { yPercent: -2 },
-              {
-                yPercent: 2,
-                ease: 'none',
+          parent.querySelectorAll<HTMLElement>('[data-project]').forEach((card, i) => {
+            const rightColumn = i % 2 === 1 && matchMedia('(min-width: 781px)').matches
+            gsap
+              .timeline({
+                defaults: { ease: 'power2.out' },
                 scrollTrigger: {
-                  trigger: el.parentElement,
-                  start: 'top bottom',
-                  end: 'bottom top',
+                  trigger: card,
+                  start: rightColumn ? 'top 95%' : 'top bottom',
+                  end: 'top 55%',
                   scrub: true,
                 },
-              },
-            ),
-          )
-          parent.querySelectorAll('[data-art]').forEach((el, i) =>
-            gsap.from(el, {
-              clipPath: 'inset(100% 0 0 0)',
-              ease: 'none',
-              scrollTrigger: {
-                trigger: el,
-                start: i % 2 ? 'top 95%' : 'top 100%',
-                end: 'top 65%',
-                scrub: true,
-              },
-            }),
-          )
+              })
+              .from(card, { y: 44, opacity: 0, duration: 0.6 }, 0)
+              .from(card.querySelector('[data-devices]'), { scale: 0.89, duration: 1 }, 0)
+              .from(
+                card.querySelectorAll('[data-project-copy]'),
+                { y: 16, opacity: 0, stagger: 0.14, duration: 0.56 },
+                0.3,
+              )
+          })
         })
       let mounted = true
       const refresh = () => {
         if (mounted) ScrollTrigger.refresh()
       }
       document.fonts.ready.then(refresh)
+      const timelineResize = new ResizeObserver(refresh)
+      timelineResize.observe(timeline)
       parent.addEventListener('toggle', refresh, true)
       window.addEventListener('orientationchange', refresh)
       return () => {
         parent.removeEventListener('toggle', refresh, true)
         mounted = false
+        timelineResize.disconnect()
         window.removeEventListener('orientationchange', refresh)
         mm.revert()
       }

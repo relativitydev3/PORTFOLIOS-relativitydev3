@@ -4,11 +4,22 @@ import { portfolio as info, type FreelanceProject, type ProjectLinks } from './d
 import { CvDownload } from './CvDownload'
 import { Icon, Mark } from './Icon'
 import s from './Projects.module.css'
-function Tools({ tools }: { tools: string[] }) {
+
+// Simple Icons 16.42.0 (CC0). Solo se incluyen los SVG usados en los proyectos.
+const logos = import.meta.glob<string>('./assets/tech/*.svg', { eager: true, import: 'default' })
+function toolLogo(tool: string) {
+  const slug = tool === 'HTML' ? 'html5' : tool.toLowerCase().replaceAll('.', 'dot').replaceAll(' ', '')
+  return logos[`./assets/tech/${slug}.svg`]
+}
+
+function Tools({ tools, icons = false }: { tools: string[]; icons?: boolean }) {
   return (
     <ul className={s.tools}>
       {tools.map((t) => (
-        <li key={t}>{t}</li>
+        <li key={t}>
+          {icons && <img src={toolLogo(t)} alt="" width="15" height="15" />}
+          {t}
+        </li>
       ))}
     </ul>
   )
@@ -116,45 +127,53 @@ function Simulation() {
     </div>
   )
 }
-function artworkPath(art: FreelanceProject['art'], i: number) {
-  switch (art) {
-    case 'pulse':
-      return `M-5 ${86 + i * 2.5} Q80 128 120 111 T175 110 L200 ${72 + i * 2} L229 ${169 + i}
-        L260 ${20 + i * 1.7} L291 ${153 + i * 1.7} L321 ${91 + i * 0.9} Q350 143 400 110 T540 ${109 + i * 2}`
-    case 'leaf':
-      return `M-10 ${245 - i * 6} C140 ${265 - i * 10} 153 ${-160 + i * 10} 324 ${111 + i * 5} S470 ${50 - i * 7} 560 ${25 + i * 6}`
-    case 'bridge':
-      return `M-8 ${220 - i * 4} L${135 + i * 2} ${30 + i * 2} Q260 ${300 - i * 8} ${385 - i * 2} ${30 + i * 2} L528 ${220 - i * 4}`
-    case 'rings':
-      return `M${270 + i * 4} 115 a${100 - i * 2} 88 0 1 1 0 -1 M${250 - i * 4} 115 a${100 - i * 2} 88 0 1 0 0 -1`
-    case 'flow':
-      return `M-10 ${45 + 5 * i} H${100 + 5 * i} C${270 + i * 4} ${45 + i * 5} ${220 - i * 4} ${190 - i * 5} ${320 + i * 5} ${190 - i * 5} H540`
-    case 'film':
-      return `M${-40 + i * 13} ${75 - i * 2} l175 ${-47 + i * 4} v130 l-175 ${47 - i * 4}z`
-    case 'menu':
-      return `M${65 + i * 5} ${35 + i * 2} H${455 - i * 5} V${195 - i * 2} H${65 + i * 5} Z`
-  }
-}
-
-function Artwork({ art }: { art: FreelanceProject['art'] }) {
+function ProjectPreview({ project }: { project: FreelanceProject }) {
+  const src = '/projects/' + project.preview
   return (
-    <div className={s.art} data-art={art}>
-      <svg
-        preserveAspectRatio="none"
-        viewBox="0 0 520 230"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-      >
-        {Array.from({ length: 26 }, (_, i) => (
-          <path
-            key={i}
-            opacity={0.18 + i * 0.024}
-            strokeWidth={1.25}
-            d={artworkPath(art, i)}
+    <div
+      className={s.preview}
+      data-preview={project.preview}
+      onPointerMove={(event) => {
+        if (event.pointerType !== 'mouse') return
+        const area = event.currentTarget
+        const bounds = area.getBoundingClientRect()
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5
+        area.style.setProperty('--turn', x * 10 + 'deg')
+        area.style.setProperty('--tilt', y * -10 + 'deg')
+      }}
+      onPointerLeave={(event) => {
+        event.currentTarget.style.removeProperty('--turn')
+        event.currentTarget.style.removeProperty('--tilt')
+      }}
+    >
+      <div className={s.devices} data-devices="">
+        <div className={s.desktop}>
+          <div className={s.browserBar} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <img
+            src={src + '.webp'}
+            alt={`Portada de ${project.title} en escritorio`}
+            width="1280"
+            height="780"
+            loading="lazy"
+            decoding="async"
           />
-        ))}
-      </svg>
+        </div>
+        <div className={s.phone}>
+          <img
+            src={src + '-mobile.webp'}
+            alt={`Versión móvil de ${project.title}`}
+            width="390"
+            height="844"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </div>
     </div>
   )
 }
@@ -163,10 +182,11 @@ function Experience() {
   return (
     <section id="experiencia" tabIndex={-1}>
       <h2>Experiencia</h2>
-      <div className={s.timeline}>
-        <i data-axis="" />
+      <div className={s.timeline} data-timeline="">
+        <i data-axis="" aria-hidden="true" />
         {experience.map((job, i) => (
           <article className={s.job} key={job.company}>
+            <i className={s.marker} data-marker="" aria-hidden="true" />
             <aside>
               {job.period}
               {!i && voice.showVolume && (
@@ -202,25 +222,21 @@ function Experience() {
 
 function ProjectActions({ project }: { project: ProjectLinks }) {
   const { title, url, code, codePublic = true } = project
-  const codeLabel = codePublic ? 'Ver código' : 'GitHub (sin acceso público)'
   return (
-    <>
-      <small>{new URL(url).hostname}</small>
-      <div className={s.projectLinks}>
-        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Visitar sitio de ${title}`}>
-          Visitar sitio <Icon name="out" size={17} />
-        </a>
-        <a
-          href={code}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={codePublic ? `Ver código de ${title} en GitHub` : `${codeLabel} de ${title}`}
-        >
-          <Icon name="github" size={17} />
-          {codeLabel}
-        </a>
-      </div>
-    </>
+    <div className={s.projectLinks}>
+      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Visitar proyecto ${title}`}>
+        Visitar proyecto <Icon name="out" size={16} />
+      </a>
+      <a
+        href={code}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={codePublic ? `Ver código de ${title} en GitHub` : `GitHub de ${title} sin acceso público`}
+      >
+        <Icon name="github" size={18} />
+        {codePublic ? 'GitHub' : 'GitHub (sin acceso público)'}
+      </a>
+    </div>
   )
 }
 
@@ -230,17 +246,22 @@ function Freelance() {
     <section id="proyectos" tabIndex={-1}>
       <h2>Proyectos freelance</h2>
       <div className={s.pair}>
-        {info.freelance.map((c) => (
-          <article key={c.title}>
-            <Artwork art={c.art} />
-            <span className={s.caption}>
-              {c.sector}
-              {c.year && ` · ${c.year}`}
-            </span>
-            <h3>{c.title}</h3>
-            <p>{c.text}</p>
-            <Tools tools={c.tools} />
-            <ProjectActions project={c} />
+        {info.freelance.map((project, index) => (
+          <article key={project.title} className={s.card} data-project="">
+            <ProjectPreview project={project} />
+            <div className={s.cardBody}>
+              <div data-project-copy="">
+                <span className={s.caption}>
+                  <span className={s.number}>{String(index + 1).padStart(2, '0')}</span>
+                  {project.sector}
+                  {project.year && ` · ${project.year}`}
+                </span>
+                <h3>{project.title}</h3>
+              </div>
+              <p data-project-copy="">{project.text}</p>
+              <Tools tools={project.tools} icons />
+              <ProjectActions project={project} />
+            </div>
           </article>
         ))}
       </div>

@@ -1,7 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { portfolio } from '../src/data/portfolio.ts'
 import { visualMode } from '../src/state.ts'
+
+test('Cada proyecto freelance incluye sus propias capturas de escritorio y móvil', async () => {
+  const previews = portfolio.freelance.map((project) => project.preview)
+  assert.equal(new Set(previews).size, previews.length)
+  for (const preview of previews) {
+    for (const suffix of ['', '-mobile']) {
+      const file = new URL(`../public/projects/${preview}${suffix}.webp`, import.meta.url)
+      const image = await readFile(file)
+      assert.equal(image.toString('ascii', 8, 12), 'WEBP', file.pathname)
+    }
+  }
+})
 
 test('Menova apunta directamente a su página pública', () => {
   const menova = portfolio.freelance.find((project) => project.title === 'Menova')
